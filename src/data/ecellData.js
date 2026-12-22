@@ -32,12 +32,12 @@ export const siteConfig = {
 
 /* ------------------------------------------------------------------ BRAND */
 export const brand = {
-  shortName: 'E-Cell',
-  fullName: 'Entrepreneurship Cell',
-  collegeName: 'Your College Name', // PLACEHOLDER
-  tagline: 'Where campus ideas become real ventures.', // PLACEHOLDER
-  logo: null, // e.g. "/images/logo.png" (square or wide PNG/SVG). null = "E" monogram
-  partnerLogo: null, // Associated partner organisation logo shown beside primary logo in header
+  shortName: 'E-Cell FCRIT',
+  fullName: 'Entrepreneurship Cell, FCRIT',
+  collegeName: 'Fr. C. Rodrigues Institute of Technology',
+  tagline: 'Where Ideas Find Wings',
+  logo: '/images/logo-ecell.png',
+  partnerLogo: '/images/logo-iic.jpg',
 };
 
 /* ------------------------------------------------------------- NAVIGATION */

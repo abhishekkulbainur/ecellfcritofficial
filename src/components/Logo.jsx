@@ -15,6 +15,8 @@ export default function Logo({ showPartner = false }) {
               className="logo__img"
               src={brand.logo}
               alt={`${brand.shortName || 'E-Cell FCRIT'} logo`}
+              decoding="sync"
+              fetchPriority="high"
             />
           </span>
         ) : (
@@ -28,6 +30,8 @@ export default function Logo({ showPartner = false }) {
                 className="logo__img logo__img--partner"
                 src={brand.partnerLogo}
                 alt="Associated organisation logo"
+                decoding="sync"
+                fetchPriority="high"
               />
             </span>
           </>

@@ -5,6 +5,7 @@ import { adminApiLimiter } from '../middleware/rateLimit.js';
 import { requirePermission, requireRole } from '../middleware/rbac.js';
 import { handleSingleMediaUpload } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
+import { invalidateSiteDataCache } from '../services/siteDataService.js';
 import {
   auditQuerySchema,
   createAdminUserSchema,
@@ -106,6 +107,16 @@ const canManageAdmin = requireRole('admin', 'super_admin');
 
 // All /api/admin routes require valid authentication, rate limiting, and CSRF for mutations
 router.use(adminApiLimiter, requireAuth, requireCsrf);
+
+// Invalidate public site-data cache immediately after any successful admin content mutation
+router.use((req, res, next) => {
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    res.on('finish', () => {
+      if (res.statusCode < 400) invalidateSiteDataCache();
+    });
+  }
+  next();
+});
 
 // Overview
 router.get('/overview', requirePermission('overview:read'), getAdminOverview);

@@ -15,11 +15,40 @@ function mapTeamMember(m) {
   return person;
 }
 
+const CACHE_TTL_MS = 30_000;
+let cachedPayload = null;
+let cacheExpiresAt = 0;
+let inflightPromise = null;
+
+export function invalidateSiteDataCache() {
+  cachedPayload = null;
+  cacheExpiresAt = 0;
+}
+
 /**
  * Queries PostgreSQL in small batches (keeps Supabase Session Pooler connections low)
  * and returns a JSON payload matching the exact shape of src/data/ecellData.js.
  */
 export async function getPublicSiteData() {
+  const now = Date.now();
+  if (cachedPayload && now < cacheExpiresAt) {
+    return cachedPayload;
+  }
+  if (!inflightPromise) {
+    inflightPromise = fetchFreshPublicSiteData()
+      .then((payload) => {
+        cachedPayload = payload;
+        cacheExpiresAt = Date.now() + CACHE_TTL_MS;
+        return payload;
+      })
+      .finally(() => {
+        inflightPromise = null;
+      });
+  }
+  return inflightPromise;
+}
+
+async function fetchFreshPublicSiteData() {
   const [settings, initiatives, events] = await Promise.all([
     prisma.siteSettings.findUnique({ where: { key: 'default' } }),
     prisma.initiative.findMany({
