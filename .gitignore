@@ -1,0 +1,28 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+server/node_modules/
+.vite/
+.vercel/
+coverage/
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+*.pem
+*.key
+
+# Logs, Backups & Temp Files
+*.log
+npm-debug.log*
+*.dump
+*.sql
+!server/prisma/migrations/**/*.sql
+*.gz
+*.tmp
+.DS_Store
+Thumbs.db

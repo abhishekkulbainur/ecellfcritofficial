@@ -1,0 +1,141 @@
+/* ==========================================================================
+   THEME: Indian Rupee Editorial — Forest Emerald & Burnished Rupee Gold.
+   Light (Warm Banknote Parchment) + Dark (Deep Vault Obsidian).
+   ========================================================================== */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Surfaces — warm ivory banknote paper */
+  --bg: #f8f6f0;
+  --bg-raised: #efece3;
+  --bg-elevated: #e5e0d4;
+  --surface: #fffdf9;
+  --surface-tint: rgba(20, 83, 45, 0.045);
+  --surface-nav: rgba(248, 246, 240, 0.88);
+  --surface-bottom-nav: rgba(255, 253, 249, 0.92);
+  --surface-footer: #ece8dc;
+  --line: rgba(24, 34, 28, 0.1);
+  --line-strong: rgba(24, 34, 28, 0.18);
+  --shadow-sm: 0 2px 10px -4px rgba(20, 42, 30, 0.08);
+  --shadow-md: 0 16px 36px -18px rgba(20, 42, 30, 0.18);
+
+  /* Text — deep heritage ink */
+  --text: #142119;
+  --text-muted: #4b5a51;
+  --text-dim: #738278;
+
+  /* Accents — RBI-inspired forest emerald + burnished ₹ coin gold */
+  --accent: #166534;
+  --accent-2: #b07d2b;
+  --accent-soft: #e4efe7;
+  --accent-gold-soft: #f6eedc;
+  --accent-text: #14532d;
+  --accent-text-2: #8f6218;
+  --accent-contrast: #fffdf9;
+  --gradient: linear-gradient(128deg, #14532d 0%, #1d6f42 62%, #b07d2b 135%);
+  --gradient-soft: linear-gradient(135deg, rgba(22, 101, 52, 0.08), rgba(176, 125, 43, 0.08));
+  --hero-scrim-top: rgba(248, 246, 240, 0.62);
+  --hero-scrim-mid: rgba(248, 246, 240, 0.25);
+  --hero-scrim-bot: #f8f6f0;
+  --hero-glow: rgba(176, 125, 43, 0.14);
+
+  /* Status */
+  --success: #15803d;
+  --danger: #b91c1c;
+  --warn-text: #854d0e;
+  --warn-bg: rgba(176, 125, 43, 0.12);
+  --warn-border: rgba(176, 125, 43, 0.3);
+
+  /* Placeholder media */
+  --ph-a: #e6eee8;
+  --ph-b: #f1ebdd;
+  --ph-ink: #5a6a5e;
+
+  /* Whisper-soft full-page Rupee guilloché & coin-arc engraving pattern */
+  --rupee-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23b07d2b' stroke-opacity='0.075' stroke-width='0.9'%3E%3Ccircle cx='80' cy='80' r='54'/%3E%3Ccircle cx='80' cy='80' r='44' stroke='%23166534' stroke-opacity='0.06'/%3E%3Ccircle cx='0' cy='0' r='54'/%3E%3Ccircle cx='160' cy='0' r='54'/%3E%3Ccircle cx='0' cy='160' r='54'/%3E%3Ccircle cx='160' cy='160' r='54'/%3E%3C/g%3E%3Ctext x='80' y='88' text-anchor='middle' font-family='system-ui,sans-serif' font-size='22' font-weight='600' fill='%23b07d2b' fill-opacity='0.065'%3E%E2%82%B9%3C/text%3E%3C/svg%3E");
+  --section-glow-a: rgba(22, 101, 52, 0.048);
+  --section-glow-b: rgba(176, 125, 43, 0.052);
+
+  /* Overlay */
+  --overlay: rgba(14, 24, 18, 0.55);
+  --lightbox-bg: rgba(10, 16, 13, 0.96);
+
+  /* Typography */
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Shape and layout */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --container: 1160px;
+  --gutter: clamp(1rem, 4.2vw, 2rem);
+  --nav-h: 62px;
+  --bottom-nav-h: 64px;
+  --section-space: clamp(2.6rem, 6vw, 5.5rem);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces — serene deep vault emerald-obsidian */
+  --bg: #0b100e;
+  --bg-raised: #111916;
+  --bg-elevated: #192420;
+  --surface: #141e1a;
+  --surface-tint: rgba(52, 211, 153, 0.06);
+  --surface-nav: rgba(11, 16, 14, 0.86);
+  --surface-bottom-nav: rgba(17, 25, 22, 0.9);
+  --surface-footer: #080c0a;
+  --line: rgba(212, 168, 75, 0.14);
+  --line-strong: rgba(212, 168, 75, 0.24);
+  --shadow-sm: 0 2px 12px -4px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 18px 42px -20px rgba(0, 0, 0, 0.78);
+
+  /* Text — warm soft ivory */
+  --text: #f1efe7;
+  --text-muted: #9eb0a5;
+  --text-dim: #718579;
+
+  /* Accents — refined emerald + burnished Rupee gold */
+  --accent: #34d399;
+  --accent-2: #e0b45a;
+  --accent-soft: rgba(52, 211, 153, 0.12);
+  --accent-gold-soft: rgba(224, 180, 90, 0.13);
+  --accent-text: #6ee7b7;
+  --accent-text-2: #ebc878;
+  --accent-contrast: #062116;
+  --gradient: linear-gradient(128deg, #0f764a 0%, #10b981 55%, #d4a84b 135%);
+  --gradient-soft: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(212, 168, 75, 0.1));
+  --hero-scrim-top: rgba(11, 16, 14, 0.62);
+  --hero-scrim-mid: rgba(11, 16, 14, 0.28);
+  --hero-scrim-bot: #0b100e;
+  --hero-glow: rgba(212, 168, 75, 0.15);
+
+  /* Status */
+  --success: #34d399;
+  --danger: #fca5a5;
+  --warn-text: #f0cf80;
+  --warn-bg: rgba(224, 180, 90, 0.14);
+  --warn-border: rgba(224, 180, 90, 0.32);
+
+  /* Placeholder media */
+  --ph-a: #15241e;
+  --ph-b: #211d14;
+  --ph-ink: #8fa698;
+
+  /* Whisper-soft full-page Rupee guilloché & coin-arc engraving pattern */
+  --rupee-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23e0b45a' stroke-opacity='0.065' stroke-width='0.9'%3E%3Ccircle cx='80' cy='80' r='54'/%3E%3Ccircle cx='80' cy='80' r='44' stroke='%2334d399' stroke-opacity='0.055'/%3E%3Ccircle cx='0' cy='0' r='54'/%3E%3Ccircle cx='160' cy='0' r='54'/%3E%3Ccircle cx='0' cy='160' r='54'/%3E%3Ccircle cx='160' cy='160' r='54'/%3E%3C/g%3E%3Ctext x='80' y='88' text-anchor='middle' font-family='system-ui,sans-serif' font-size='22' font-weight='600' fill='%23e0b45a' fill-opacity='0.06'%3E%E2%82%B9%3C/text%3E%3C/svg%3E");
+  --section-glow-a: rgba(52, 211, 153, 0.06);
+  --section-glow-b: rgba(224, 180, 90, 0.055);
+
+  /* Overlay */
+  --overlay: rgba(4, 8, 6, 0.75);
+  --lightbox-bg: rgba(6, 10, 8, 0.96);
+}
+
+@media (min-width: 760px) {
+  :root { --nav-h: 70px; }
+}

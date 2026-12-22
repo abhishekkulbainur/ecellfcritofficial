@@ -1,0 +1,480 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum AdminRole {
+  super_admin
+  admin
+  editor
+}
+
+enum EventStatus {
+  upcoming
+  past
+}
+
+enum RegistrationMode {
+  external
+  internal
+  closed
+}
+
+enum RegistrationStatus {
+  registered
+  waitlisted
+  attended
+  cancelled
+}
+
+enum TeamGroup {
+  faculty
+  core
+  department_head
+  department_member
+}
+
+enum PartnerKind {
+  sponsor
+  partner
+}
+
+enum SponsorSize {
+  lg
+  md
+  sm
+}
+
+enum GalleryType {
+  image
+  video
+}
+
+enum ApplicationStatus {
+  new
+  shortlisted
+  interviewed
+  accepted
+  rejected
+}
+
+enum EnquiryStatus {
+  new
+  in_progress
+  resolved
+  archived
+}
+
+// ---------------------------------------------------------------------------
+// Admin Users & Audit Trail
+// ---------------------------------------------------------------------------
+
+model AdminUser {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String    @db.VarChar(100)
+  email        String    @unique @db.VarChar(160)
+  passwordHash String
+  role         AdminRole @default(editor)
+  isActive     Boolean   @default(true)
+  tokenVersion Int       @default(0)
+  lastLoginAt  DateTime?
+  createdById  String?   @db.Uuid
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  createdBy             AdminUser?               @relation("AdminCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAdmins         AdminUser[]              @relation("AdminCreatedBy")
+  auditLogs             AuditLog[]
+  updatedSettings       SiteSettings[]           @relation("SettingsUpdatedBy")
+  reviewedApplications  RecruitmentApplication[] @relation("ApplicationReviewer")
+  resolvedEnquiries     ContactEnquiry[]         @relation("EnquiryResolver")
+
+  @@index([role, isActive])
+}
+
+model AuditLog {
+  id         String     @id @default(uuid()) @db.Uuid
+  actorId    String?    @db.Uuid
+  actorEmail String     @default("") @db.VarChar(160)
+  action     String     @db.VarChar(80)
+  resource   String     @db.VarChar(80)
+  resourceId String     @default("") @db.VarChar(120)
+  summary    String     @default("") @db.VarChar(300)
+  ip         String     @default("") @db.VarChar(64)
+  userAgent  String     @default("") @db.VarChar(300)
+  createdAt  DateTime   @default(now())
+
+  actor AdminUser? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt(sort: Desc)])
+  @@index([resource, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+}
+
+// ---------------------------------------------------------------------------
+// Site Settings (Singleton matching ecellData.js top-level config objects)
+// ---------------------------------------------------------------------------
+
+model SiteSettings {
+  id                  String   @id @default(uuid()) @db.Uuid
+  key                 String   @unique @default("default") @db.VarChar(32)
+  showPlaceholderTags Boolean  @default(true)
+
+  // Brand
+  brandShortName   String  @db.VarChar(80)
+  brandFullName    String  @db.VarChar(140)
+  brandCollegeName String  @db.VarChar(180)
+  brandTagline     String  @default("") @db.VarChar(240)
+  brandLogo        String?
+  brandLogoPubId   String?
+  partnerLogo      String?
+  partnerLogoPubId String?
+
+  // Hero
+  heroHeadline       String
+  heroIntroduction   String
+  heroPrimaryLabel   String @db.VarChar(80)
+  heroPrimaryTarget  String @db.VarChar(80)
+  heroSecondaryLabel String @db.VarChar(80)
+  heroSecondaryTarget String @db.VarChar(80)
+
+  // Intro
+  introTitle  String
+  introText   String
+  introPoints Json   @default("[]") // [{ icon, title, text }]
+
+  // Stats & Socials
+  stats   Json @default("[]") // [{ id, value, suffix, label, placeholder }]
+  socials Json @default("[]") // [{ platform, label, url }]
+
+  // About
+  aboutFoundedYear       String   @db.VarChar(32)
+  aboutStory             String[]
+  aboutVision            String
+  aboutMission           String
+  aboutObjectives        Json     @default("[]") // [{ icon, title, text }]
+  collegeName            String   @db.VarChar(180)
+  collegeDescription     String
+  collegePoints          String[]
+  collegeWebsiteUrl      String   @default("")
+
+  // Recruitment Settings
+  recruitmentIsOpen      Boolean  @default(true)
+  recruitmentIntro       String
+  recruitmentDeadline    String   @default("")
+  applicationFormUrl     String   @default("")
+  useInternalForm        Boolean  @default(false)
+  recruitmentEligibility String[]
+  recruitmentSkills      String[]
+  recruitmentProcess     Json     @default("[]") // [{ title, description }]
+
+  // Contact Settings
+  contactEmail        String   @db.VarChar(160)
+  contactPhone        String   @default("") @db.VarChar(40)
+  contactAddress      String[]
+  mapEmbedUrl         String   @default("")
+  mapLink             String   @default("")
+  enquiryTypes        String[]
+
+  updatedById String?   @db.Uuid
+  updatedBy   AdminUser? @relation("SettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime  @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Events & Event Registrations (1-to-many)
+// ---------------------------------------------------------------------------
+
+model Event {
+  id                   String           @id @default(uuid()) @db.Uuid
+  slug                 String           @unique @db.VarChar(100)
+  status               EventStatus      @default(upcoming)
+  title                String           @db.VarChar(160)
+  category             String           @db.VarChar(80)
+  // Kept as YYYY-MM-DD to match src/utils.js dateParts() & formatDate()
+  date                 String           @db.VarChar(10)
+  time                 String           @db.VarChar(80)
+  venue                String           @db.VarChar(200)
+  speakers             Json             @default("[]") // [{ name, role }]
+  description          String
+  details              String[]
+  poster               String?
+  posterPublicId       String?
+  registerUrl          String           @default("")
+  registrationMode     RegistrationMode @default(external)
+  capacity             Int?
+  registrationDeadline DateTime?
+  placeholder          Boolean          @default(false)
+  displayOrder         Int              @default(0)
+  isPublished          Boolean          @default(true)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  registrations EventRegistration[]
+
+  @@index([isPublished, status, displayOrder, date])
+}
+
+model EventRegistration {
+  id           String             @id @default(uuid()) @db.Uuid
+  eventId      String             @db.Uuid
+  attendeeName String             @db.VarChar(120)
+  email        String             @db.VarChar(160)
+  phone        String             @default("") @db.VarChar(30)
+  college      String             @default("") @db.VarChar(160)
+  branch       String             @default("") @db.VarChar(100)
+  year         String             @default("") @db.VarChar(40)
+  teamName     String             @default("") @db.VarChar(100)
+  notes        String             @default("")
+  status       RegistrationStatus @default(registered)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, email])
+  @@index([eventId, status, createdAt(sort: Desc)])
+}
+
+// ---------------------------------------------------------------------------
+// Initiatives
+// ---------------------------------------------------------------------------
+
+model Initiative {
+  id            String   @id @default(uuid()) @db.Uuid
+  slug          String   @unique @db.VarChar(100)
+  name          String   @db.VarChar(120)
+  icon          String   @default("Lightbulb") @db.VarChar(60)
+  featured      Boolean  @default(false)
+  summary       String
+  description   String
+  purpose       String
+  audience      String
+  highlights    String[]
+  image         String?
+  imagePublicId String?
+  placeholder   Boolean  @default(false)
+  displayOrder  Int      @default(0)
+  isPublished   Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isPublished, featured, displayOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Departments & Team Members (1-to-many)
+// ---------------------------------------------------------------------------
+
+model Department {
+  id           String   @id @default(uuid()) @db.Uuid
+  slug         String   @unique @db.VarChar(80)
+  name         String   @db.VarChar(120)
+  displayOrder Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members TeamMember[]
+  roles   RecruitmentRole[]
+
+  @@index([isActive, displayOrder])
+}
+
+model TeamMember {
+  id              String    @id @default(uuid()) @db.Uuid
+  group           TeamGroup
+  departmentId    String?   @db.Uuid
+  name            String    @db.VarChar(120)
+  designation     String    @db.VarChar(120)
+  // Academic department label for faculty coordinator (TeamCard.jsx)
+  departmentLabel String    @default("") @db.VarChar(120)
+  bio             String    @default("")
+  photo           String?
+  photoPublicId   String?
+  linkedin        String    @default("")
+  email           String    @default("") @db.VarChar(160)
+  phone           String    @default("") @db.VarChar(40)
+  placeholder     Boolean   @default(false)
+  displayOrder    Int       @default(0)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  departmentRef Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, group, displayOrder])
+  @@index([departmentId, displayOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Student Startups
+// ---------------------------------------------------------------------------
+
+model Startup {
+  id           String   @id @default(uuid()) @db.Uuid
+  slug         String   @unique @db.VarChar(100)
+  name         String   @db.VarChar(140)
+  logo         String?
+  logoPublicId String?
+  domain       String   @db.VarChar(80)
+  status       String   @db.VarChar(80)
+  founders     String[]
+  description  String
+  achievement  String   @default("")
+  website      String   @default("")
+  socials      Json     @default("{}") // { linkedin, instagram, x, youtube, facebook, github }
+  placeholder  Boolean  @default(false)
+  displayOrder Int      @default(0)
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isPublished, domain, displayOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Sponsors & Partners (Grouped 1-to-many)
+// ---------------------------------------------------------------------------
+
+model SponsorPartnerGroup {
+  id           String      @id @default(uuid()) @db.Uuid
+  kind         PartnerKind
+  name         String      @db.VarChar(100)
+  size         SponsorSize @default(md)
+  icon         String      @default("") @db.VarChar(60)
+  displayOrder Int         @default(0)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  items SponsorPartner[]
+
+  @@unique([kind, name])
+  @@index([kind, displayOrder])
+}
+
+model SponsorPartner {
+  id           String   @id @default(uuid()) @db.Uuid
+  groupId      String   @db.Uuid
+  name         String   @db.VarChar(140)
+  logo         String?
+  logoPublicId String?
+  url          String   @default("")
+  placeholder  Boolean  @default(false)
+  displayOrder Int      @default(0)
+  isPublished  Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  group SponsorPartnerGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, isPublished, displayOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Gallery
+// ---------------------------------------------------------------------------
+
+model GalleryItem {
+  id            String      @id @default(uuid()) @db.Uuid
+  slug          String      @unique @db.VarChar(100)
+  type          GalleryType @default(image)
+  category      String      @db.VarChar(80)
+  src           String?
+  srcPublicId   String?
+  videoSrc      String?
+  videoPublicId String?
+  embedUrl      String?
+  ratio         String      @default("4/3") @db.VarChar(10)
+  caption       String      @db.VarChar(220)
+  event         String      @default("") @db.VarChar(160)
+  placeholder   Boolean     @default(false)
+  displayOrder  Int         @default(0)
+  isPublished   Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([isPublished, category, displayOrder])
+}
+
+// ---------------------------------------------------------------------------
+// Recruitment Roles & Applications (1-to-many)
+// ---------------------------------------------------------------------------
+
+model RecruitmentRole {
+  id             String   @id @default(uuid()) @db.Uuid
+  slug           String   @unique @db.VarChar(100)
+  departmentId   String?  @db.Uuid
+  departmentName String   @db.VarChar(100)
+  icon           String   @default("Briefcase") @db.VarChar(60)
+  title          String   @db.VarChar(120)
+  description    String
+  skills         String[]
+  isOpen         Boolean  @default(true)
+  placeholder    Boolean  @default(false)
+  displayOrder   Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  departmentRef Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  applications  RecruitmentApplication[]
+
+  @@index([isOpen, displayOrder])
+}
+
+model RecruitmentApplication {
+  id            String            @id @default(uuid()) @db.Uuid
+  roleId        String            @db.Uuid
+  applicantName String            @db.VarChar(120)
+  email         String            @db.VarChar(160)
+  phone         String            @db.VarChar(30)
+  branch        String            @db.VarChar(100)
+  year          String            @db.VarChar(40)
+  portfolioUrl  String            @default("") @db.VarChar(300)
+  statement     String
+  status        ApplicationStatus @default(new)
+  notes         String            @default("")
+  reviewedById  String?           @db.Uuid
+  reviewedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  role       RecruitmentRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  reviewedBy AdminUser?      @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([roleId, email])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([roleId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Contact Enquiries
+// ---------------------------------------------------------------------------
+
+model ContactEnquiry {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String        @db.VarChar(120)
+  email        String        @db.VarChar(160)
+  subject      String        @db.VarChar(160)
+  message      String
+  status       EnquiryStatus @default(new)
+  adminNotes   String        @default("")
+  resolvedById String?       @db.Uuid
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  resolvedBy AdminUser? @relation("EnquiryResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
+}

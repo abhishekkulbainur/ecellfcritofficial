@@ -1,0 +1,43 @@
+{
+  "name": "ecell-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express + PostgreSQL (Prisma) + Cloudinary backend for the E-Cell website and admin dashboard",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:studio": "prisma studio",
+    "seed": "node src/seeds/seedFromStatic.js",
+    "seed:force": "node src/seeds/seedFromStatic.js --force",
+    "test:phase2": "node src/tests/phase2.security.test.js",
+    "test:phase3": "node src/tests/phase3.api.test.js",
+    "test:uploads": "node src/tests/upload.integration.test.js",
+    "check": "prisma validate && node --check src/server.js && node --check src/app.js && node --check src/config/media.js && node --check src/routes/public.routes.js && node --check src/routes/auth.routes.js && node --check src/routes/admin.routes.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.6.0",
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.5.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.0.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9",
+    "prisma": "^6.6.0"
+  }
+}
