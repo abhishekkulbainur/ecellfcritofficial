@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import MobileBottomNav from './components/MobileBottomNav';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
+import SiteLoader from './components/SiteLoader';
 import Home from './sections/Home';
 import About from './sections/About';
 import Initiatives from './sections/Initiatives';
@@ -16,17 +17,27 @@ import JoinUs from './sections/JoinUs';
 import Contact from './sections/Contact';
 
 function PublicSite() {
-  const { status, brand } = useSiteData();
+  const { status, hasData, brand } = useSiteData();
 
   useEffect(() => {
-    if (brand?.shortName) {
+    if (hasData && brand?.shortName) {
       document.title = brand.collegeName
         ? `${brand.shortName} | ${brand.collegeName}`
         : `${brand.shortName} | Entrepreneurship Cell`;
     }
-  }, [brand?.shortName, brand?.collegeName]);
+  }, [hasData, brand?.shortName, brand?.collegeName]);
 
   useEffect(() => {
+    if (!hasData) return undefined;
+
+    if (window.location.hash) {
+      const targetId = window.location.hash.slice(1);
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'auto' });
+      }
+    }
+
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced || !('IntersectionObserver' in window)) return undefined;
 
@@ -53,13 +64,18 @@ function PublicSite() {
     });
 
     return () => observer.disconnect();
-  }, []);
+  }, [hasData]);
+
+  // Do not render placeholder content while awaiting the initial API response
+  if (!hasData && status === 'loading') {
+    return <SiteLoader />;
+  }
 
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
       <Navbar />
-      <main id="main" aria-busy={status === 'loading' ? 'true' : undefined}>
+      <main id="main">
         <Home />
         <About />
         <Initiatives />

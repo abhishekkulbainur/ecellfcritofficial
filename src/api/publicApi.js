@@ -1,8 +1,10 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
+let inflightSiteDataPromise = null;
 
 async function requestJson(path, options = {}) {
   const controller = new AbortController();
-  const timeoutMs = options.timeoutMs ?? 8000;
+  const timeoutMs = options.timeoutMs ?? 10000;
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
@@ -34,9 +36,24 @@ async function requestJson(path, options = {}) {
   }
 }
 
-export async function fetchPublicSiteData() {
-  const res = await requestJson('/api/public/site-data', { method: 'GET' });
-  return res.data;
+export async function fetchPublicSiteData({ force = false } = {}) {
+  if (!force && inflightSiteDataPromise) {
+    return inflightSiteDataPromise;
+  }
+
+  // Allow enough time for free-tier backend cold starts before falling back
+  const request = requestJson('/api/public/site-data', {
+    method: 'GET',
+    timeoutMs: 25000,
+  }).then((res) => res.data);
+
+  inflightSiteDataPromise = request.finally(() => {
+    if (inflightSiteDataPromise === request) {
+      inflightSiteDataPromise = null;
+    }
+  });
+
+  return inflightSiteDataPromise;
 }
 
 export async function submitPublicEnquiry(payload) {

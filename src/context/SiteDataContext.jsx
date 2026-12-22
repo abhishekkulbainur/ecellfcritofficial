@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import * as fallbackData from '../data/ecellData';
 import { fetchPublicSiteData } from '../api/publicApi';
 
@@ -6,9 +6,10 @@ const CACHE_KEY = 'ecell-public-site-data-v1';
 
 const SiteDataContext = createContext({
   ...fallbackData,
-  status: 'ready',
+  status: 'loading',
   error: null,
-  isFallback: true,
+  isFallback: false,
+  hasData: false,
   reload: () => {},
 });
 
@@ -80,31 +81,40 @@ function mergeSiteData(base, incoming) {
 }
 
 export function SiteDataProvider({ children }) {
-  const [data, setData] = useState(() => {
-    const cached = readCachedSiteData();
-    return cached ? mergeSiteData(fallbackData, cached) : { ...fallbackData };
-  });
-  const [status, setStatus] = useState('loading');
+  const initialCachedRef = useRef(readCachedSiteData());
+  const hasRealDataRef = useRef(Boolean(initialCachedRef.current));
+  const [data, setData] = useState(() =>
+    initialCachedRef.current ? mergeSiteData(fallbackData, initialCachedRef.current) : null
+  );
+  const [status, setStatus] = useState(() => (initialCachedRef.current ? 'ready' : 'loading'));
   const [error, setError] = useState(null);
-  const [isFallback, setIsFallback] = useState(() => !readCachedSiteData());
+  const [isFallback, setIsFallback] = useState(false);
 
-  const load = useCallback(async () => {
-    setStatus('loading');
+  const load = useCallback(async ({ force = false } = {}) => {
     setError(null);
+    if (!hasRealDataRef.current) {
+      setStatus('loading');
+    }
+
     try {
-      const remote = await fetchPublicSiteData();
-      // Preload navbar logos before swapping state so header images never flicker
+      const remote = await fetchPublicSiteData({ force });
       await Promise.all([
         preloadImage(remote?.brand?.logo),
         preloadImage(remote?.brand?.partnerLogo),
       ]);
+      hasRealDataRef.current = true;
       setData(mergeSiteData(fallbackData, remote));
       writeCachedSiteData(remote);
       setIsFallback(false);
       setStatus('ready');
     } catch (err) {
-      console.warn('[site-data] Using cached/static fallback:', err.message);
+      console.warn('[site-data] Backend unreachable, using fallback data:', err.message);
       setError(err.message);
+      // Use static fallback only on genuine API failure when no verified DB data exists
+      if (!hasRealDataRef.current) {
+        setData({ ...fallbackData });
+        setIsFallback(true);
+      }
       setStatus('error');
     }
   }, []);
@@ -113,8 +123,19 @@ export function SiteDataProvider({ children }) {
     load();
   }, [load]);
 
+  const effective = data || fallbackData;
+
   return (
-    <SiteDataContext.Provider value={{ ...data, status, error, isFallback, reload: load }}>
+    <SiteDataContext.Provider
+      value={{
+        ...effective,
+        status,
+        error,
+        isFallback,
+        hasData: Boolean(data),
+        reload: () => load({ force: true }),
+      }}
+    >
       {children}
     </SiteDataContext.Provider>
   );
