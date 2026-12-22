@@ -178,7 +178,7 @@ export function getMe(req, res) {
   if (!req.cookies?.[CSRF_COOKIE]) {
     res.cookie(CSRF_COOKIE, csrfToken, {
       httpOnly: false,
-      sameSite: 'lax',
+      sameSite: env.cookieSameSite || 'lax',
       secure: env.isProd,
       path: '/',
     });

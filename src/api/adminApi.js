@@ -1,17 +1,34 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-// In-memory CSRF fallback (cookies remain the primary auth/CSRF transport; never uses localStorage)
+// In-memory + sessionStorage fallback for the non-secret double-submit CSRF token
+// when frontend & backend are on separate Render domains (auth JWTs remain httpOnly cookies only).
+const CSRF_STORAGE_KEY = 'ecell_csrf_token';
 let memoryCsrf = '';
 
 function readCsrfCookie() {
-  if (typeof document === 'undefined') return memoryCsrf;
-  const match = document.cookie.match(/(?:^|;\s*)ecell_csrf=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : memoryCsrf;
+  if (typeof document !== 'undefined') {
+    const match = document.cookie.match(/(?:^|;\s*)ecell_csrf=([^;]+)/);
+    if (match) return decodeURIComponent(match[1]);
+  }
+  if (memoryCsrf) return memoryCsrf;
+  try {
+    return typeof sessionStorage !== 'undefined' ? (sessionStorage.getItem(CSRF_STORAGE_KEY) || '') : '';
+  } catch {
+    return '';
+  }
 }
 
 export function setMemoryCsrf(token) {
-  if (token) memoryCsrf = token;
+  memoryCsrf = token || '';
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      if (token) sessionStorage.setItem(CSRF_STORAGE_KEY, token);
+      else sessionStorage.removeItem(CSRF_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors in restricted privacy contexts
+  }
 }
 
 let refreshPromise = null;
@@ -129,7 +146,13 @@ export function uploadAdminMedia(file, folder = 'general', onProgress) {
 
 export const authApi = {
   login: (body) => adminFetch('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }, { retryOn401: false }),
-  logout: () => adminFetch('/api/auth/logout', { method: 'POST' }, { retryOn401: false }),
+  logout: async () => {
+    try {
+      return await adminFetch('/api/auth/logout', { method: 'POST' }, { retryOn401: false });
+    } finally {
+      setMemoryCsrf('');
+    }
+  },
   me: () => adminFetch('/api/auth/me', { method: 'GET' }),
   changePassword: (body) => adminFetch('/api/auth/password', { method: 'PATCH', body: JSON.stringify(body) }),
 };
