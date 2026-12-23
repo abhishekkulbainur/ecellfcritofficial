@@ -5,6 +5,8 @@ import { MEDIA_FOLDERS } from '../../config/media';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormModal from '../components/FormModal';
 import MediaUploader from '../components/MediaUploader';
+import RecordPreview from '../components/RecordPreview';
+import useFormDraft from '../hooks/useFormDraft';
 
 const EMPTY_FORM = {
   type: 'image',
@@ -22,6 +24,25 @@ const EMPTY_FORM = {
   isPublished: true,
 };
 
+const buildBaseline = (item, count) =>
+  item
+    ? {
+        type: item.type || 'image',
+        category: item.category || '',
+        src: item.src || null,
+        srcPublicId: item.srcPublicId || null,
+        videoSrc: item.videoSrc || null,
+        videoPublicId: item.videoPublicId || null,
+        embedUrl: item.embedUrl || '',
+        ratio: item.ratio || '4/3',
+        caption: item.caption || '',
+        event: item.event || '',
+        placeholder: Boolean(item.placeholder),
+        displayOrder: item.displayOrder ?? 0,
+        isPublished: Boolean(item.isPublished),
+      }
+    : { ...EMPTY_FORM, displayOrder: count };
+
 export default function GalleryPage() {
   const [items, setItems] = useState([]);
   const [typeFilter, setTypeFilter] = useState('all');
@@ -30,13 +51,22 @@ export default function GalleryPage() {
   const [notice, setNotice] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState(null);
+  const [modalMode, setModalMode] = useState('edit');
+  const [editingRecord, setEditingRecord] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const { savedAt, restored, clearDraft } = useFormDraft(
+    'gallery',
+    editingRecord ? editingRecord.id : 'new',
+    form,
+    setForm,
+    modalOpen
+  );
 
   const loadItems = useCallback(async () => {
     setLoading(true);
@@ -45,7 +75,7 @@ export default function GalleryPage() {
       const res = await galleryApi.list();
       setItems(res.items || []);
     } catch (err) {
-      setError(err.message || 'Failed to load gallery items.');
+      setError(err.message || 'Failed to load photo & video gallery.');
     } finally {
       setLoading(false);
     }
@@ -56,37 +86,33 @@ export default function GalleryPage() {
   }, [loadItems]);
 
   const openCreate = () => {
-    setEditingId(null);
-    setForm({ ...EMPTY_FORM, displayOrder: items.length });
+    setEditingRecord(null);
+    setForm(buildBaseline(null, items.length));
     setFormError('');
+    setModalMode('edit');
     setModalOpen(true);
   };
 
   const openEdit = (item) => {
-    setEditingId(item.id);
-    setForm({
-      type: item.type || 'image',
-      category: item.category || '',
-      src: item.src || null,
-      srcPublicId: item.srcPublicId || null,
-      videoSrc: item.videoSrc || null,
-      videoPublicId: item.videoPublicId || null,
-      embedUrl: item.embedUrl || '',
-      ratio: item.ratio || '4/3',
-      caption: item.caption || '',
-      event: item.event || '',
-      placeholder: Boolean(item.placeholder),
-      displayOrder: item.displayOrder ?? 0,
-      isPublished: Boolean(item.isPublished),
-    });
+    setEditingRecord(item);
+    setForm(buildBaseline(item, items.length));
     setFormError('');
+    setModalMode('edit');
     setModalOpen(true);
   };
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const saveWithPublish = async (publishFlag, e) => {
+    if (e?.preventDefault) e.preventDefault();
     setFormError('');
+
+    if (form.category.trim().length < 2 || form.caption.trim().length < 2) {
+      setFormError('Please enter both a Category and a short Caption for this photo or video.');
+      setModalMode('edit');
+      return;
+    }
+
     setSaving(true);
+    const shouldPublish = typeof publishFlag === 'boolean' ? publishFlag : Boolean(form.isPublished);
 
     const payload = {
       type: form.type,
@@ -101,17 +127,18 @@ export default function GalleryPage() {
       event: form.event.trim(),
       placeholder: Boolean(form.placeholder),
       displayOrder: Number(form.displayOrder) || 0,
-      isPublished: Boolean(form.isPublished),
+      isPublished: shouldPublish,
     };
 
     try {
-      if (editingId) {
-        await galleryApi.update(editingId, payload);
-        setNotice('Gallery item updated successfully.');
+      if (editingRecord) {
+        await galleryApi.update(editingRecord.id, payload);
+        setNotice(`"${payload.caption}" ${shouldPublish ? 'updated and live on website' : 'saved as hidden draft'}.`);
       } else {
         await galleryApi.create(payload);
-        setNotice('Gallery item created successfully.');
+        setNotice(`"${payload.caption}" ${shouldPublish ? 'published to gallery' : 'saved as draft'}.`);
       }
+      clearDraft();
       setModalOpen(false);
       await loadItems();
     } catch (err) {
@@ -125,7 +152,7 @@ export default function GalleryPage() {
     setError('');
     try {
       await galleryApi.update(item.id, { isPublished: !item.isPublished });
-      setNotice(`Item "${item.caption}" ${!item.isPublished ? 'published' : 'hidden'}.`);
+      setNotice(`"${item.caption}" ${!item.isPublished ? 'is now live on website' : 'moved to Draft (Hidden)'}.`);
       await loadItems();
     } catch (err) {
       setError(err.message || 'Failed to update visibility.');
@@ -154,14 +181,14 @@ export default function GalleryPage() {
     <div>
       <div className="adm-page-header">
         <div>
-          <h2 className="adm-page-title">Gallery</h2>
+          <h2 className="adm-page-title">Photo &amp; Video Gallery</h2>
           <p className="adm-page-desc">
-            Upload photos and event videos to Cloudinary and organize them into website categories.
+            Upload photographs and event highlight videos, add captions, and preview items before publishing.
           </p>
         </div>
         <button type="button" className="adm-btn adm-btn-primary" onClick={openCreate}>
           <Plus size={16} aria-hidden="true" />
-          Add Media Item
+          Upload Photo or Video
         </button>
       </div>
 
@@ -188,8 +215,8 @@ export default function GalleryPage() {
               onClick={() => setTypeFilter(t)}
             >
               {t === 'all'
-                ? `All (${items.length})`
-                : `${t === 'image' ? 'Photos' : 'Videos'} (${items.filter((i) => i.type === t).length})`}
+                ? `All Media (${items.length})`
+                : `${t === 'image' ? 'Photographs' : 'Videos'} (${items.filter((i) => i.type === t).length})`}
             </button>
           ))}
         </div>
@@ -200,17 +227,17 @@ export default function GalleryPage() {
       ) : visibleItems.length === 0 ? (
         <div className="adm-card adm-empty">
           <Images size={28} style={{ marginBottom: '0.5rem', opacity: 0.6 }} />
-          <div>No gallery items found.</div>
+          <div>No media items found yet. Click &ldquo;Upload Photo or Video&rdquo; to add one.</div>
         </div>
       ) : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead>
               <tr>
-                <th>Media & Caption</th>
+                <th>Media &amp; Caption</th>
                 <th>Category</th>
-                <th>Type & Ratio</th>
-                <th>Visibility</th>
+                <th>Format</th>
+                <th>Website Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -228,8 +255,8 @@ export default function GalleryPage() {
                       )}
                       <div>
                         <div style={{ fontWeight: 600 }}>{it.caption}</div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                          {it.event || 'General'} · Order #{it.displayOrder}
+                        <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                          {it.event || 'General'} · Display #{it.displayOrder}
                         </div>
                       </div>
                     </div>
@@ -237,7 +264,7 @@ export default function GalleryPage() {
                   <td>{it.category}</td>
                   <td>
                     <span className={`adm-badge ${it.type === 'video' ? 'adm-badge-gold' : 'adm-badge-blue'}`}>
-                      {it.type} · {it.ratio}
+                      {it.type === 'video' ? 'Video' : 'Photo'} · {it.ratio}
                     </span>
                   </td>
                   <td>
@@ -248,7 +275,7 @@ export default function GalleryPage() {
                       onClick={() => togglePublish(it)}
                     >
                       {it.isPublished ? <Eye size={13} /> : <EyeOff size={13} />}
-                      {it.isPublished ? 'Published' : 'Hidden'}
+                      {it.isPublished ? 'Live on Site' : 'Draft (Hidden)'}
                     </button>
                   </td>
                   <td>
@@ -280,11 +307,22 @@ export default function GalleryPage() {
 
       <FormModal
         open={modalOpen}
-        title={editingId ? 'Edit Gallery Item' : 'Add Gallery Item'}
+        title={editingRecord ? 'Edit Gallery Item' : 'Upload Photo or Video'}
         onClose={() => !saving && setModalOpen(false)}
-        onSubmit={handleSave}
+        onSubmit={(e) => saveWithPublish(undefined, e)}
         saving={saving}
-        submitLabel={editingId ? 'Update Item' : 'Create Item'}
+        mode={modalMode}
+        onModeChange={setModalMode}
+        previewRender={<RecordPreview type="gallery" data={form} />}
+        onSaveDraft={() => saveWithPublish(false)}
+        onPublish={() => saveWithPublish(true)}
+        isCurrentlyPublished={editingRecord ? Boolean(form.isPublished) : undefined}
+        autosaveAt={savedAt}
+        draftRestored={restored}
+        onDiscardDraft={() => {
+          clearDraft();
+          setForm(buildBaseline(editingRecord, items.length));
+        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -292,159 +330,162 @@ export default function GalleryPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="gal-type">
-              Media Type *
-            </label>
-            <select
-              id="gal-type"
-              className="adm-select"
-              value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
-            >
-              <option value="image">Image</option>
-              <option value="video">Video</option>
-            </select>
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="gal-cat">
-              Category *
-            </label>
-            <input
-              id="gal-cat"
-              className="adm-input"
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              placeholder="Events / Workshops / Startups / Aftermovies"
-              required
-              minLength={2}
-            />
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="gal-caption">
-              Caption *
-            </label>
-            <input
-              id="gal-caption"
-              className="adm-input"
-              value={form.caption}
-              onChange={(e) => setForm({ ...form, caption: e.target.value })}
-              required
-              minLength={2}
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="gal-event">
-              Event Name
-            </label>
-            <input
-              id="gal-event"
-              className="adm-input"
-              value={form.event}
-              onChange={(e) => setForm({ ...form, event: e.target.value })}
-              placeholder="E-Summit 2025"
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="gal-ratio">
-              Aspect Ratio
-            </label>
-            <select
-              id="gal-ratio"
-              className="adm-select"
-              value={form.ratio}
-              onChange={(e) => setForm({ ...form, ratio: e.target.value })}
-            >
-              <option value="4/3">4/3 (Landscape)</option>
-              <option value="16/9">16/9 (Widescreen)</option>
-              <option value="3/4">3/4 (Portrait)</option>
-              <option value="1/1">1/1 (Square)</option>
-            </select>
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <MediaUploader
-              label={form.type === 'video' ? 'Cover / Poster Image (optional)' : 'Photo *'}
-              folder={MEDIA_FOLDERS.GALLERY}
-              url={form.src}
-              publicId={form.srcPublicId}
-              onChange={({ url, publicId }) => setForm({ ...form, src: url, srcPublicId: publicId })}
-            />
-          </div>
-
-          {form.type === 'video' && (
-            <>
-              <div className="adm-field adm-field-full">
-                <MediaUploader
-                  label="Upload Video File (Cloudinary)"
-                  folder={MEDIA_FOLDERS.GALLERY}
-                  resourceType="video"
-                  url={form.videoSrc}
-                  publicId={form.videoPublicId}
-                  onChange={({ url, publicId }) =>
-                    setForm({ ...form, videoSrc: url, videoPublicId: publicId })
-                  }
-                />
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">1. Caption &amp; Event Details</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="gal-type">
+                  Media Type *
+                </label>
+                <select
+                  id="gal-type"
+                  className="adm-select"
+                  value={form.type}
+                  onChange={(e) => setForm({ ...form, type: e.target.value })}
+                >
+                  <option value="image">Photograph</option>
+                  <option value="video">Event Video / Reel</option>
+                </select>
               </div>
 
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="gal-embed">
-                  Or External Video Embed URL (YouTube / Vimeo)
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="gal-cat">
+                  Gallery Category *
                 </label>
                 <input
-                  id="gal-embed"
+                  id="gal-cat"
                   className="adm-input"
-                  value={form.embedUrl}
-                  onChange={(e) => setForm({ ...form, embedUrl: e.target.value })}
-                  placeholder="https://www.youtube.com/embed/..."
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="Events, Workshops, Startups, Aftermovies"
+                  required
+                  minLength={2}
                 />
               </div>
-            </>
-          )}
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="gal-order">
-              Display Order
-            </label>
-            <input
-              id="gal-order"
-              type="number"
-              min={0}
-              className="adm-input"
-              value={form.displayOrder}
-              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
-            />
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="gal-caption">
+                  Photo / Video Caption *
+                </label>
+                <input
+                  id="gal-caption"
+                  className="adm-input"
+                  value={form.caption}
+                  onChange={(e) => setForm({ ...form, caption: e.target.value })}
+                  placeholder="Short description shown beneath the photo"
+                  required
+                  minLength={2}
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="gal-event">
+                  Related Event Name (optional)
+                </label>
+                <input
+                  id="gal-event"
+                  className="adm-input"
+                  value={form.event}
+                  onChange={(e) => setForm({ ...form, event: e.target.value })}
+                  placeholder="e.g., E-Summit 2026"
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="gal-ratio">
+                  Frame Shape
+                </label>
+                <select
+                  id="gal-ratio"
+                  className="adm-select"
+                  value={form.ratio}
+                  onChange={(e) => setForm({ ...form, ratio: e.target.value })}
+                >
+                  <option value="4/3">Standard Landscape (4:3)</option>
+                  <option value="16/9">Widescreen (16:9)</option>
+                  <option value="3/4">Vertical Portrait (3:4)</option>
+                  <option value="1/1">Square (1:1)</option>
+                </select>
+              </div>
+            </div>
           </div>
 
-          <div className="adm-field" style={{ justifyContent: 'center', gap: '0.45rem' }}>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={form.isPublished}
-                onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
-              />
-              Published on public website
-            </label>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={form.placeholder}
-                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-              />
-              Mark as placeholder data
-            </label>
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">2. Upload Photograph or Video File</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field adm-field-full">
+                <MediaUploader
+                  label={form.type === 'video' ? 'Video Cover Image (optional thumbnail)' : 'Photograph File *'}
+                  folder={MEDIA_FOLDERS.GALLERY}
+                  url={form.src}
+                  publicId={form.srcPublicId}
+                  onChange={({ url, publicId }) => setForm({ ...form, src: url, srcPublicId: publicId })}
+                />
+              </div>
+
+              {form.type === 'video' && (
+                <>
+                  <div className="adm-field adm-field-full">
+                    <MediaUploader
+                      label="Upload Video File"
+                      folder={MEDIA_FOLDERS.GALLERY}
+                      resourceType="video"
+                      url={form.videoSrc}
+                      publicId={form.videoPublicId}
+                      onChange={({ url, publicId }) =>
+                        setForm({ ...form, videoSrc: url, videoPublicId: publicId })
+                      }
+                    />
+                  </div>
+
+                  <div className="adm-field adm-field-full">
+                    <label className="adm-label" htmlFor="gal-embed">
+                      Or Paste YouTube / Vimeo Embed Link
+                    </label>
+                    <input
+                      id="gal-embed"
+                      className="adm-input"
+                      value={form.embedUrl}
+                      onChange={(e) => setForm({ ...form, embedUrl: e.target.value })}
+                      placeholder="https://www.youtube.com/embed/..."
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="gal-order">
+                  Display Order (0 shows first)
+                </label>
+                <input
+                  id="gal-order"
+                  type="number"
+                  min={0}
+                  className="adm-input"
+                  value={form.displayOrder}
+                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+                />
+              </div>
+
+              <div className="adm-field" style={{ justifyContent: 'center' }}>
+                <label className="adm-checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={form.placeholder}
+                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+                  />
+                  Mark as sample/placeholder entry
+                </label>
+              </div>
+            </div>
           </div>
         </div>
       </FormModal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Gallery Item"
-        message={`Delete "${deleteTarget?.caption}"? This cannot be undone.`}
+        title="Delete Gallery Item Permanently"
+        message={`Delete "${deleteTarget?.caption}"? To temporarily hide it instead, cancel and switch its status to Draft (Hidden).`}
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

@@ -10,6 +10,8 @@
   --bg: #f8f6f0;
   --bg-raised: #efece3;
   --bg-elevated: #e5e0d4;
+  --bg-emerald: #f0f6f2;
+  --bg-gold: #faf5ea;
   --surface: #fffdf9;
   --surface-tint: rgba(20, 83, 45, 0.045);
   --surface-nav: rgba(248, 246, 240, 0.88);
@@ -18,7 +20,8 @@
   --line: rgba(24, 34, 28, 0.1);
   --line-strong: rgba(24, 34, 28, 0.18);
   --shadow-sm: 0 2px 10px -4px rgba(20, 42, 30, 0.08);
-  --shadow-md: 0 16px 36px -18px rgba(20, 42, 30, 0.18);
+  --shadow-md: 0 18px 38px -16px rgba(20, 42, 30, 0.18);
+  --card-glow: 0 20px 42px -20px rgba(22, 101, 52, 0.22);
 
   /* Text — deep heritage ink */
   --text: #142119;
@@ -27,18 +30,22 @@
 
   /* Accents — RBI-inspired forest emerald + burnished ₹ coin gold */
   --accent: #166534;
+  --accent-mid: #1d7a46;
   --accent-2: #b07d2b;
   --accent-soft: #e4efe7;
   --accent-gold-soft: #f6eedc;
+  --accent-ring: rgba(22, 101, 52, 0.16);
   --accent-text: #14532d;
   --accent-text-2: #8f6218;
   --accent-contrast: #fffdf9;
-  --gradient: linear-gradient(128deg, #14532d 0%, #1d6f42 62%, #b07d2b 135%);
-  --gradient-soft: linear-gradient(135deg, rgba(22, 101, 52, 0.08), rgba(176, 125, 43, 0.08));
+  --gradient: linear-gradient(128deg, #14532d 0%, #1d7a46 58%, #b07d2b 135%);
+  --gradient-soft: linear-gradient(135deg, rgba(22, 101, 52, 0.09), rgba(176, 125, 43, 0.09));
   --hero-scrim-top: rgba(248, 246, 240, 0.62);
-  --hero-scrim-mid: rgba(248, 246, 240, 0.25);
+  --hero-scrim-mid: rgba(248, 246, 240, 0.24);
   --hero-scrim-bot: #f8f6f0;
-  --hero-glow: rgba(176, 125, 43, 0.14);
+  --hero-glow: rgba(176, 125, 43, 0.17);
+  --hero-glow-2: rgba(22, 101, 52, 0.13);
+  --dot-grid: rgba(22, 101, 52, 0.075);
 
   /* Status */
   --success: #15803d;
@@ -84,6 +91,8 @@
   --bg: #0b100e;
   --bg-raised: #111916;
   --bg-elevated: #192420;
+  --bg-emerald: #0d1713;
+  --bg-gold: #131610;
   --surface: #141e1a;
   --surface-tint: rgba(52, 211, 153, 0.06);
   --surface-nav: rgba(11, 16, 14, 0.86);
@@ -92,7 +101,8 @@
   --line: rgba(212, 168, 75, 0.14);
   --line-strong: rgba(212, 168, 75, 0.24);
   --shadow-sm: 0 2px 12px -4px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 18px 42px -20px rgba(0, 0, 0, 0.78);
+  --shadow-md: 0 20px 46px -18px rgba(0, 0, 0, 0.82);
+  --card-glow: 0 20px 44px -20px rgba(52, 211, 153, 0.2);
 
   /* Text — warm soft ivory */
   --text: #f1efe7;
@@ -101,18 +111,22 @@
 
   /* Accents — refined emerald + burnished Rupee gold */
   --accent: #34d399;
+  --accent-mid: #10b981;
   --accent-2: #e0b45a;
   --accent-soft: rgba(52, 211, 153, 0.12);
   --accent-gold-soft: rgba(224, 180, 90, 0.13);
+  --accent-ring: rgba(52, 211, 153, 0.2);
   --accent-text: #6ee7b7;
   --accent-text-2: #ebc878;
   --accent-contrast: #062116;
   --gradient: linear-gradient(128deg, #0f764a 0%, #10b981 55%, #d4a84b 135%);
-  --gradient-soft: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(212, 168, 75, 0.1));
+  --gradient-soft: linear-gradient(135deg, rgba(16, 185, 129, 0.13), rgba(212, 168, 75, 0.11));
   --hero-scrim-top: rgba(11, 16, 14, 0.62);
   --hero-scrim-mid: rgba(11, 16, 14, 0.28);
   --hero-scrim-bot: #0b100e;
-  --hero-glow: rgba(212, 168, 75, 0.15);
+  --hero-glow: rgba(212, 168, 75, 0.18);
+  --hero-glow-2: rgba(52, 211, 153, 0.14);
+  --dot-grid: rgba(52, 211, 153, 0.09);
 
   /* Status */
   --success: #34d399;

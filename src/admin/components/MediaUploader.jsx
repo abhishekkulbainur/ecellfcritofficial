@@ -26,6 +26,7 @@ export default function MediaUploader({
   const [removing, setRemoving] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
+  const [uploadSuccess, setUploadSuccess] = useState(false);
 
   const resolvedAccept = accept || MEDIA_ACCEPT[resourceType] || MEDIA_ACCEPT.image;
   const resolvedHint = hint !== undefined ? hint : (MEDIA_HINTS[resourceType] || MEDIA_HINTS.image);
@@ -37,17 +38,20 @@ export default function MediaUploader({
     const validationError = validateMediaUploadInput(file, { resourceType, folder });
     if (validationError) {
       setError(validationError);
+      setUploadSuccess(false);
       if (inputRef.current) inputRef.current.value = '';
       return;
     }
 
     setError('');
+    setUploadSuccess(false);
     setUploading(true);
     setProgress(0);
 
     try {
       const uploaded = await mediaApi.upload(file, folder, setProgress);
       onChange({ url: uploaded.url, publicId: uploaded.publicId });
+      setUploadSuccess(true);
     } catch (err) {
       setError(err.message || 'Upload failed.');
     } finally {
@@ -58,6 +62,7 @@ export default function MediaUploader({
 
   const handleRemove = async () => {
     setError('');
+    setUploadSuccess(false);
     if (!publicId) {
       onChange({ url: null, publicId: null });
       return;
@@ -94,13 +99,13 @@ export default function MediaUploader({
               <img src={url} alt="Uploaded preview" className="adm-media__visual" />
             )}
             <div className="adm-media__meta">
-              <code>{publicId || 'External / local image'}</code>
+              <span>{publicId ? 'Ready to save with this entry' : 'External or built-in image'}</span>
             </div>
           </div>
         ) : (
           <div className="adm-media__empty">
-            {resourceType === 'video' ? <Film size={22} /> : <ImageIcon size={22} />}
-            <span>No {resourceType} uploaded</span>
+            {resourceType === 'video' ? <Film size={24} /> : <ImageIcon size={24} />}
+            <span>No {resourceType} selected yet. Click the button below to upload one from your device.</span>
           </div>
         )}
 
@@ -115,23 +120,23 @@ export default function MediaUploader({
           />
           <button
             type="button"
-            className="btn btn--ghost btn--sm"
+            className="adm-btn adm-btn-outline adm-btn-sm"
             onClick={() => inputRef.current?.click()}
             disabled={uploading || removing}
           >
             <UploadCloud size={16} aria-hidden="true" />
-            {uploading ? `Uploading ${progress}%` : url ? 'Replace' : 'Upload'}
+            {uploading ? `Uploading ${progress}%...` : url ? `Replace ${resourceType}` : `Choose & Upload ${resourceType}`}
           </button>
 
           {url && (
             <button
               type="button"
-              className="adm-btn adm-btn--danger-ghost"
+              className="adm-btn adm-btn--danger-ghost adm-btn-sm"
               onClick={handleRemove}
               disabled={uploading || removing}
             >
               <Trash2 size={15} aria-hidden="true" />
-              {removing ? 'Removing...' : 'Remove'}
+              {removing ? 'Removing...' : `Remove ${resourceType}`}
             </button>
           )}
         </div>
@@ -140,6 +145,12 @@ export default function MediaUploader({
           <div className="adm-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <div className="adm-progress__bar" style={{ width: `${progress}%` }} />
           </div>
+        )}
+
+        {uploadSuccess && !error && (
+          <p className="adm-hint" style={{ color: 'var(--accent)', fontWeight: 600 }}>
+            Upload complete. Click Save as Draft or Publish to Website below to apply this change.
+          </p>
         )}
 
         {error && <p className="adm-error" role="alert">{error}</p>}

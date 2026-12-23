@@ -5,12 +5,14 @@ import { MEDIA_FOLDERS } from '../../config/media';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormModal from '../components/FormModal';
 import MediaUploader from '../components/MediaUploader';
+import RecordPreview from '../components/RecordPreview';
+import useFormDraft from '../hooks/useFormDraft';
 
 const GROUP_LABELS = {
-  faculty: 'Faculty',
-  core: 'Core Council',
-  department_head: 'Department Head',
-  department_member: 'Department Member',
+  faculty: 'Faculty Advisors',
+  core: 'Core Student Council',
+  department_head: 'Department Heads',
+  department_member: 'Department Members',
 };
 
 const EMPTY_MEMBER = {
@@ -36,6 +38,26 @@ const EMPTY_DEPT = {
   isActive: true,
 };
 
+const buildMemberBaseline = (m, count) =>
+  m
+    ? {
+        group: m.group || 'core',
+        departmentId: m.departmentId || '',
+        name: m.name || '',
+        designation: m.designation || '',
+        departmentLabel: m.departmentLabel || '',
+        bio: m.bio || '',
+        photo: m.photo || null,
+        photoPublicId: m.photoPublicId || null,
+        linkedin: m.linkedin || '',
+        email: m.email || '',
+        phone: m.phone || '',
+        placeholder: Boolean(m.placeholder),
+        displayOrder: m.displayOrder ?? 0,
+        isActive: Boolean(m.isActive),
+      }
+    : { ...EMPTY_MEMBER, displayOrder: count };
+
 export default function TeamPage() {
   const [tab, setTab] = useState('members');
   const [groupFilter, setGroupFilter] = useState('all');
@@ -45,12 +67,11 @@ export default function TeamPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  // Member modal
   const [memberModal, setMemberModal] = useState(false);
-  const [editingMemberId, setEditingMemberId] = useState(null);
+  const [memberMode, setMemberMode] = useState('edit');
+  const [editingMember, setEditingMember] = useState(null);
   const [memberForm, setMemberForm] = useState(EMPTY_MEMBER);
 
-  // Dept modal
   const [deptModal, setDeptModal] = useState(false);
   const [editingDeptId, setEditingDeptId] = useState(null);
   const [deptForm, setDeptForm] = useState(EMPTY_DEPT);
@@ -59,6 +80,14 @@ export default function TeamPage() {
   const [formError, setFormError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const { savedAt, restored, clearDraft } = useFormDraft(
+    'team-member',
+    editingMember ? editingMember.id : 'new',
+    memberForm,
+    setMemberForm,
+    memberModal
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -79,38 +108,33 @@ export default function TeamPage() {
   }, [loadData]);
 
   const openCreateMember = () => {
-    setEditingMemberId(null);
-    setMemberForm({ ...EMPTY_MEMBER, displayOrder: members.length });
+    setEditingMember(null);
+    setMemberForm(buildMemberBaseline(null, members.length));
     setFormError('');
+    setMemberMode('edit');
     setMemberModal(true);
   };
 
   const openEditMember = (m) => {
-    setEditingMemberId(m.id);
-    setMemberForm({
-      group: m.group || 'core',
-      departmentId: m.departmentId || '',
-      name: m.name || '',
-      designation: m.designation || '',
-      departmentLabel: m.departmentLabel || '',
-      bio: m.bio || '',
-      photo: m.photo || null,
-      photoPublicId: m.photoPublicId || null,
-      linkedin: m.linkedin || '',
-      email: m.email || '',
-      phone: m.phone || '',
-      placeholder: Boolean(m.placeholder),
-      displayOrder: m.displayOrder ?? 0,
-      isActive: Boolean(m.isActive),
-    });
+    setEditingMember(m);
+    setMemberForm(buildMemberBaseline(m, members.length));
     setFormError('');
+    setMemberMode('edit');
     setMemberModal(true);
   };
 
-  const handleSaveMember = async (e) => {
-    e.preventDefault();
+  const saveMemberWithPublish = async (publishFlag, e) => {
+    if (e?.preventDefault) e.preventDefault();
     setFormError('');
+
+    if (memberForm.name.trim().length < 2 || memberForm.designation.trim().length < 2) {
+      setFormError('Please enter both Full Name and Role / Designation.');
+      setMemberMode('edit');
+      return;
+    }
+
     setSaving(true);
+    const shouldPublish = typeof publishFlag === 'boolean' ? publishFlag : Boolean(memberForm.isActive);
 
     const payload = {
       group: memberForm.group,
@@ -126,17 +150,18 @@ export default function TeamPage() {
       phone: memberForm.phone.trim(),
       placeholder: Boolean(memberForm.placeholder),
       displayOrder: Number(memberForm.displayOrder) || 0,
-      isActive: Boolean(memberForm.isActive),
+      isActive: shouldPublish,
     };
 
     try {
-      if (editingMemberId) {
-        await teamApi.updateMember(editingMemberId, payload);
-        setNotice('Team member updated successfully.');
+      if (editingMember) {
+        await teamApi.updateMember(editingMember.id, payload);
+        setNotice(`"${payload.name}" ${shouldPublish ? 'updated and visible on website' : 'saved as hidden draft'}.`);
       } else {
         await teamApi.createMember(payload);
-        setNotice('Team member added successfully.');
+        setNotice(`"${payload.name}" ${shouldPublish ? 'added to live website' : 'saved as draft'}.`);
       }
+      clearDraft();
       setMemberModal(false);
       await loadData();
     } catch (err) {
@@ -164,15 +189,16 @@ export default function TeamPage() {
     setDeptModal(true);
   };
 
-  const handleSaveDept = async (e) => {
-    e.preventDefault();
+  const saveDeptWithPublish = async (publishFlag, e) => {
+    if (e?.preventDefault) e.preventDefault();
     setFormError('');
     setSaving(true);
+    const shouldPublish = typeof publishFlag === 'boolean' ? publishFlag : Boolean(deptForm.isActive);
 
     const payload = {
       name: deptForm.name.trim(),
       displayOrder: Number(deptForm.displayOrder) || 0,
-      isActive: Boolean(deptForm.isActive),
+      isActive: shouldPublish,
     };
 
     try {
@@ -196,7 +222,7 @@ export default function TeamPage() {
     setError('');
     try {
       await teamApi.updateMember(m.id, { isActive: !m.isActive });
-      setNotice(`Member "${m.name}" ${!m.isActive ? 'published' : 'hidden'}.`);
+      setNotice(`"${m.name}" ${!m.isActive ? 'is now live on website' : 'moved to Draft (Hidden)'}.`);
       await loadData();
     } catch (err) {
       setError(err.message || 'Failed to update status.');
@@ -207,7 +233,7 @@ export default function TeamPage() {
     setError('');
     try {
       await teamApi.updateDepartment(d.id, { isActive: !d.isActive });
-      setNotice(`Department "${d.name}" ${!d.isActive ? 'published' : 'hidden'}.`);
+      setNotice(`Department "${d.name}" ${!d.isActive ? 'is now live on website' : 'moved to Draft (Hidden)'}.`);
       await loadData();
     } catch (err) {
       setError(err.message || 'Failed to update department status.');
@@ -241,9 +267,9 @@ export default function TeamPage() {
     <div>
       <div className="adm-page-header">
         <div>
-          <h2 className="adm-page-title">Team & Departments</h2>
+          <h2 className="adm-page-title">Team &amp; Departments</h2>
           <p className="adm-page-desc">
-            Manage faculty mentors, core council members, department heads, members, and departments.
+            Manage faculty advisors, core student council, department heads, members, and E-Cell departments.
           </p>
         </div>
         {tab === 'members' ? (
@@ -279,7 +305,7 @@ export default function TeamPage() {
             className={`adm-tab ${tab === 'members' ? 'active' : ''}`}
             onClick={() => setTab('members')}
           >
-            Members ({members.length})
+            Team Members ({members.length})
           </button>
           <button
             type="button"
@@ -295,12 +321,12 @@ export default function TeamPage() {
         {tab === 'members' && (
           <select
             className="adm-select"
-            style={{ width: 'auto', minWidth: '185px' }}
+            style={{ width: 'auto', minWidth: '205px' }}
             value={groupFilter}
             onChange={(e) => setGroupFilter(e.target.value)}
             aria-label="Filter team members by group"
           >
-            <option value="all">All Groups</option>
+            <option value="all">All Team Groups</option>
             {Object.entries(GROUP_LABELS).map(([k, label]) => (
               <option key={k} value={k}>
                 {label}
@@ -321,9 +347,9 @@ export default function TeamPage() {
               <thead>
                 <tr>
                   <th>Member</th>
-                  <th>Group</th>
+                  <th>Section</th>
                   <th>Department</th>
-                  <th>Visibility</th>
+                  <th>Website Status</th>
                   <th style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
@@ -341,7 +367,7 @@ export default function TeamPage() {
                         )}
                         <div>
                           <div style={{ fontWeight: 600 }}>{m.name}</div>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{m.designation}</div>
+                          <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{m.designation}</div>
                         </div>
                       </div>
                     </td>
@@ -357,7 +383,7 @@ export default function TeamPage() {
                         onClick={() => toggleMemberActive(m)}
                       >
                         {m.isActive ? <Eye size={13} /> : <EyeOff size={13} />}
-                        {m.isActive ? 'Published' : 'Hidden'}
+                        {m.isActive ? 'Live on Site' : 'Draft (Hidden)'}
                       </button>
                     </td>
                     <td>
@@ -392,8 +418,8 @@ export default function TeamPage() {
             <thead>
               <tr>
                 <th>Department Name</th>
-                <th>Order</th>
-                <th>Visibility</th>
+                <th>Display Order</th>
+                <th>Website Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -410,7 +436,7 @@ export default function TeamPage() {
                       onClick={() => toggleDeptActive(d)}
                     >
                       {d.isActive ? <Eye size={13} /> : <EyeOff size={13} />}
-                      {d.isActive ? 'Published' : 'Hidden'}
+                      {d.isActive ? 'Live on Site' : 'Draft (Hidden)'}
                     </button>
                   </td>
                   <td>
@@ -443,11 +469,22 @@ export default function TeamPage() {
       {/* Member Modal */}
       <FormModal
         open={memberModal}
-        title={editingMemberId ? 'Edit Team Member' : 'Add Team Member'}
+        title={editingMember ? 'Edit Team Member' : 'Add Team Member'}
         onClose={() => !saving && setMemberModal(false)}
-        onSubmit={handleSaveMember}
+        onSubmit={(e) => saveMemberWithPublish(undefined, e)}
         saving={saving}
-        submitLabel={editingMemberId ? 'Update Member' : 'Add Member'}
+        mode={memberMode}
+        onModeChange={setMemberMode}
+        previewRender={<RecordPreview type="member" data={memberForm} />}
+        onSaveDraft={() => saveMemberWithPublish(false)}
+        onPublish={() => saveMemberWithPublish(true)}
+        isCurrentlyPublished={editingMember ? Boolean(memberForm.isActive) : undefined}
+        autosaveAt={savedAt}
+        draftRestored={restored}
+        onDiscardDraft={() => {
+          clearDraft();
+          setMemberForm(buildMemberBaseline(editingMember, members.length));
+        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -455,177 +492,184 @@ export default function TeamPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-name">
-              Full Name *
-            </label>
-            <input
-              id="tm-name"
-              className="adm-input"
-              value={memberForm.name}
-              onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })}
-              required
-              minLength={2}
-            />
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">1. Role &amp; Department</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-name">
+                  Full Name *
+                </label>
+                <input
+                  id="tm-name"
+                  className="adm-input"
+                  value={memberForm.name}
+                  onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })}
+                  required
+                  minLength={2}
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-desig">
+                  Role / Designation *
+                </label>
+                <input
+                  id="tm-desig"
+                  className="adm-input"
+                  value={memberForm.designation}
+                  onChange={(e) => setMemberForm({ ...memberForm, designation: e.target.value })}
+                  required
+                  minLength={2}
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-group">
+                  Website Section *
+                </label>
+                <select
+                  id="tm-group"
+                  className="adm-select"
+                  value={memberForm.group}
+                  onChange={(e) => setMemberForm({ ...memberForm, group: e.target.value })}
+                >
+                  {Object.entries(GROUP_LABELS).map(([k, label]) => (
+                    <option key={k} value={k}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-dept">
+                  Department (optional)
+                </label>
+                <select
+                  id="tm-dept"
+                  className="adm-select"
+                  value={memberForm.departmentId}
+                  onChange={(e) => setMemberForm({ ...memberForm, departmentId: e.target.value })}
+                >
+                  <option value="">None / General</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-deptlabel">
+                  Department / Branch Label
+                </label>
+                <input
+                  id="tm-deptlabel"
+                  className="adm-input"
+                  value={memberForm.departmentLabel}
+                  onChange={(e) => setMemberForm({ ...memberForm, departmentLabel: e.target.value })}
+                  placeholder="e.g., Mechanical / Computer Engg"
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-order">
+                  Display Order (0 shows first)
+                </label>
+                <input
+                  id="tm-order"
+                  type="number"
+                  min={0}
+                  className="adm-input"
+                  value={memberForm.displayOrder}
+                  onChange={(e) => setMemberForm({ ...memberForm, displayOrder: e.target.value })}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-desig">
-              Designation / Role *
-            </label>
-            <input
-              id="tm-desig"
-              className="adm-input"
-              value={memberForm.designation}
-              onChange={(e) => setMemberForm({ ...memberForm, designation: e.target.value })}
-              required
-              minLength={2}
-            />
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">2. Profile Photo &amp; Bio</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field adm-field-full">
+                <MediaUploader
+                  label="Profile Photograph"
+                  folder={MEDIA_FOLDERS.TEAM}
+                  url={memberForm.photo}
+                  publicId={memberForm.photoPublicId}
+                  onChange={({ url, publicId }) =>
+                    setMemberForm({ ...memberForm, photo: url, photoPublicId: publicId })
+                  }
+                />
+              </div>
+
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="tm-bio">
+                  Short Bio (optional)
+                </label>
+                <textarea
+                  id="tm-bio"
+                  className="adm-textarea"
+                  value={memberForm.bio}
+                  onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-group">
-              Team Group *
-            </label>
-            <select
-              id="tm-group"
-              className="adm-select"
-              value={memberForm.group}
-              onChange={(e) => setMemberForm({ ...memberForm, group: e.target.value })}
-            >
-              {Object.entries(GROUP_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">3. Contact Links (optional)</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-linkedin">
+                  LinkedIn Profile Link
+                </label>
+                <input
+                  id="tm-linkedin"
+                  className="adm-input"
+                  value={memberForm.linkedin}
+                  onChange={(e) => setMemberForm({ ...memberForm, linkedin: e.target.value })}
+                  placeholder="https://linkedin.com/in/..."
+                />
+              </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-dept">
-              Department (optional)
-            </label>
-            <select
-              id="tm-dept"
-              className="adm-select"
-              value={memberForm.departmentId}
-              onChange={(e) => setMemberForm({ ...memberForm, departmentId: e.target.value })}
-            >
-              <option value="">None / General</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-email">
+                  Email Address
+                </label>
+                <input
+                  id="tm-email"
+                  type="email"
+                  className="adm-input"
+                  value={memberForm.email}
+                  onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
+                />
+              </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-deptlabel">
-              Department / Faculty Label
-            </label>
-            <input
-              id="tm-deptlabel"
-              className="adm-input"
-              value={memberForm.departmentLabel}
-              onChange={(e) => setMemberForm({ ...memberForm, departmentLabel: e.target.value })}
-              placeholder="e.g., Mechanical / Computer Engg"
-            />
-          </div>
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="tm-phone">
+                  Phone Number
+                </label>
+                <input
+                  id="tm-phone"
+                  className="adm-input"
+                  value={memberForm.phone}
+                  onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
+                />
+              </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-order">
-              Display Order
-            </label>
-            <input
-              id="tm-order"
-              type="number"
-              min={0}
-              className="adm-input"
-              value={memberForm.displayOrder}
-              onChange={(e) => setMemberForm({ ...memberForm, displayOrder: e.target.value })}
-            />
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="tm-bio">
-              Bio
-            </label>
-            <textarea
-              id="tm-bio"
-              className="adm-textarea"
-              value={memberForm.bio}
-              onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-linkedin">
-              LinkedIn URL
-            </label>
-            <input
-              id="tm-linkedin"
-              className="adm-input"
-              value={memberForm.linkedin}
-              onChange={(e) => setMemberForm({ ...memberForm, linkedin: e.target.value })}
-              placeholder="https://linkedin.com/in/..."
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-email">
-              Email
-            </label>
-            <input
-              id="tm-email"
-              type="email"
-              className="adm-input"
-              value={memberForm.email}
-              onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="tm-phone">
-              Phone
-            </label>
-            <input
-              id="tm-phone"
-              className="adm-input"
-              value={memberForm.phone}
-              onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
-            />
-          </div>
-
-          <div className="adm-field" style={{ justifyContent: 'center', gap: '0.45rem' }}>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={memberForm.isActive}
-                onChange={(e) => setMemberForm({ ...memberForm, isActive: e.target.checked })}
-              />
-              Published on public website
-            </label>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={memberForm.placeholder}
-                onChange={(e) => setMemberForm({ ...memberForm, placeholder: e.target.checked })}
-              />
-              Mark as placeholder data
-            </label>
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <MediaUploader
-              label="Member Photo"
-              folder={MEDIA_FOLDERS.TEAM}
-              url={memberForm.photo}
-              publicId={memberForm.photoPublicId}
-              onChange={({ url, publicId }) =>
-                setMemberForm({ ...memberForm, photo: url, photoPublicId: publicId })
-              }
-            />
+              <div className="adm-field" style={{ justifyContent: 'center' }}>
+                <label className="adm-checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={memberForm.placeholder}
+                    onChange={(e) => setMemberForm({ ...memberForm, placeholder: e.target.checked })}
+                  />
+                  Mark as sample/placeholder entry
+                </label>
+              </div>
+            </div>
           </div>
         </div>
       </FormModal>
@@ -635,9 +679,11 @@ export default function TeamPage() {
         open={deptModal}
         title={editingDeptId ? 'Edit Department' : 'Add Department'}
         onClose={() => !saving && setDeptModal(false)}
-        onSubmit={handleSaveDept}
+        onSubmit={(e) => saveDeptWithPublish(undefined, e)}
         saving={saving}
-        submitLabel={editingDeptId ? 'Update Department' : 'Create Department'}
+        onSaveDraft={() => saveDeptWithPublish(false)}
+        onPublish={() => saveDeptWithPublish(true)}
+        isCurrentlyPublished={editingDeptId ? Boolean(deptForm.isActive) : undefined}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -671,23 +717,13 @@ export default function TeamPage() {
               onChange={(e) => setDeptForm({ ...deptForm, displayOrder: e.target.value })}
             />
           </div>
-          <div className="adm-field" style={{ justifyContent: 'center' }}>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={deptForm.isActive}
-                onChange={(e) => setDeptForm({ ...deptForm, isActive: e.target.checked })}
-              />
-              Published on public website
-            </label>
-          </div>
         </div>
       </FormModal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title={deleteTarget?.kind === 'dept' ? 'Delete Department' : 'Delete Team Member'}
-        message={`Delete "${deleteTarget?.item?.name}"? This cannot be undone.`}
+        title={deleteTarget?.kind === 'dept' ? 'Delete Department Permanently' : 'Delete Team Member Permanently'}
+        message={`Delete "${deleteTarget?.item?.name}"? To temporarily hide it instead, cancel and switch its status to Draft (Hidden).`}
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

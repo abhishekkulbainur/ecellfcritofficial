@@ -9,7 +9,7 @@ import SmartLink from '../components/SmartLink';
 export default function JoinUs() {
   const { recruitment: r } = useSiteData();
   return (
-    <Section id="join" title="Join the team" subtitle={r.intro}>
+    <Section id="join" tone="gold" title="Join the team" subtitle={r.intro}>
       <h3 className="subhead">Open roles</h3>
       <HorizontalSlider variant="card" desktopGrid="grid--roles" label="Open roles">
         {r.roles.map((role) => {

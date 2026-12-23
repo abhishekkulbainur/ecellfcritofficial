@@ -41,7 +41,9 @@ function PublicSite() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced || !('IntersectionObserver' in window)) return undefined;
 
-    const targets = document.querySelectorAll('.section-heading, .stats, .college-panel, .cta');
+    const targets = document.querySelectorAll(
+      '.section-heading, .stats, .intro, .about-story, .vm-card, .objective, .college-panel, .cta, .contact-grid, .slider'
+    );
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {

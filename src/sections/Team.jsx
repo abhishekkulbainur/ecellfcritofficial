@@ -12,6 +12,7 @@ export default function Team() {
   return (
     <Section
       id="team"
+      tone="gold"
       title="Our team"
       subtitle="The faculty and students behind the E-Cell."
     >

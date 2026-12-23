@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
+import { Eye, Plus, RotateCcw, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
 import { settingsApi } from '../../api/adminApi';
 import { MEDIA_FOLDERS } from '../../config/media';
 import IconSelect from '../components/IconSelect';
 import MediaUploader from '../components/MediaUploader';
+import useFormDraft from '../hooks/useFormDraft';
 
 const TABS = [
-  { id: 'brand', label: 'Brand & Hero' },
-  { id: 'about', label: 'Intro, Stats & About' },
-  { id: 'recruitment', label: 'Recruitment & College' },
-  { id: 'contact', label: 'Contact & Socials' },
+  { id: 'brand', label: 'Logos & Hero Banner' },
+  { id: 'about', label: 'About, Vision & Numbers' },
+  { id: 'recruitment', label: 'Join Us & College Info' },
+  { id: 'contact', label: 'Contact & Social Media' },
 ];
 
 const PLATFORMS = ['linkedin', 'instagram', 'x', 'youtube', 'facebook', 'github'];
@@ -88,6 +89,14 @@ export default function SettingsPage() {
   useEffect(() => {
     loadSettings();
   }, [loadSettings]);
+
+  const { savedAt, restored, clearDraft } = useFormDraft(
+    'site-settings',
+    'singleton',
+    form || {},
+    setForm,
+    Boolean(form)
+  );
 
   const toLines = (text) =>
     String(text || '')
@@ -181,7 +190,8 @@ export default function SettingsPage() {
 
     try {
       await settingsApi.update(payload);
-      setNotice('Site settings saved to PostgreSQL.');
+      clearDraft();
+      setNotice('Website settings saved and published.');
       await loadSettings();
     } catch (err) {
       setError(err.message || 'Could not save site settings.');
@@ -220,14 +230,14 @@ export default function SettingsPage() {
     <form onSubmit={handleSave}>
       <div className="adm-page-header">
         <div>
-          <h2 className="adm-page-title">Site Settings</h2>
+          <h2 className="adm-page-title">Website Settings</h2>
           <p className="adm-page-desc">
-            Configure global branding, hero copy, stats, about story, recruitment form URL, contact details, and social links.
+            Update website logos, homepage banner text, statistics, about story, Join Us link, and contact details.
           </p>
         </div>
         <button type="submit" className="adm-btn adm-btn-primary" disabled={saving}>
           <Save size={16} aria-hidden="true" />
-          {saving ? 'Saving...' : 'Save All Settings'}
+          {saving ? 'Saving...' : 'Save & Publish Settings'}
         </button>
       </div>
 
@@ -239,6 +249,27 @@ export default function SettingsPage() {
       {notice && (
         <div className="adm-alert adm-alert-success" role="status">
           <span>{notice}</span>
+        </div>
+      )}
+
+      {(restored || savedAt) && (
+        <div className="adm-autosave-bar">
+          <span>
+            {restored
+              ? 'Unsaved edits from your previous session were restored automatically.'
+              : `Draft changes backed up locally at ${savedAt}. Click "Save & Publish Settings" when ready.`}
+          </span>
+          <button
+            type="button"
+            className="adm-btn adm-btn-outline adm-btn-sm"
+            onClick={() => {
+              clearDraft();
+              loadSettings();
+            }}
+          >
+            <RotateCcw size={14} aria-hidden="true" />
+            Reset to Saved Website Data
+          </button>
         </div>
       )}
 
@@ -260,158 +291,207 @@ export default function SettingsPage() {
       </div>
 
       {tab === 'brand' && (
-        <div className="adm-card adm-form-grid">
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-short">
-              Brand Short Name
-            </label>
-            <input
-              id="set-short"
-              className="adm-input"
-              value={form.brandShortName}
-              onChange={(e) => setForm({ ...form, brandShortName: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-full">
-              Brand Full Name
-            </label>
-            <input
-              id="set-full"
-              className="adm-input"
-              value={form.brandFullName}
-              onChange={(e) => setForm({ ...form, brandFullName: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-college">
-              College Subtitle
-            </label>
-            <input
-              id="set-college"
-              className="adm-input"
-              value={form.brandCollegeName}
-              onChange={(e) => setForm({ ...form, brandCollegeName: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-tagline">
-              Brand Tagline
-            </label>
-            <input
-              id="set-tagline"
-              className="adm-input"
-              value={form.brandTagline}
-              onChange={(e) => setForm({ ...form, brandTagline: e.target.value })}
-            />
-          </div>
-          <div className="adm-field">
-            <MediaUploader
-              label="Official E-Cell FCRIT Logo (Primary)"
-              folder={MEDIA_FOLDERS.BRAND}
-              url={form.brandLogo}
-              publicId={form.brandLogoPubId}
-              onChange={({ url, publicId }) =>
-                setForm({ ...form, brandLogo: url, brandLogoPubId: publicId })
-              }
-            />
-          </div>
-          <div className="adm-field">
-            <MediaUploader
-              label="Associated Organisation Logo (IIC / Partner)"
-              folder={MEDIA_FOLDERS.BRAND}
-              url={form.partnerLogo}
-              publicId={form.partnerLogoPubId}
-              onChange={({ url, publicId }) =>
-                setForm({ ...form, partnerLogo: url, partnerLogoPubId: publicId })
-              }
-            />
-          </div>
-          <div className="adm-field adm-field-full">
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={form.showPlaceholderTags}
-                onChange={(e) => setForm({ ...form, showPlaceholderTags: e.target.checked })}
-              />
-              Display placeholder badges on placeholder-marked items
-            </label>
+        <div style={{ display: 'grid', gap: '1.25rem' }}>
+          {/* Live Header Dual-Logo Preview */}
+          <div className="adm-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.7rem' }}>
+              <Eye size={16} style={{ color: 'var(--accent)' }} aria-hidden="true" />
+              <h3 style={{ margin: 0, fontFamily: 'var(--font-display)', fontSize: '1rem' }}>
+                Live Navbar Header Preview
+              </h3>
+            </div>
+            <div className="adm-preview-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                {form.brandLogo && (
+                  <img
+                    src={form.brandLogo}
+                    alt="E-Cell FCRIT logo preview"
+                    style={{ height: '42px', width: 'auto', objectFit: 'contain' }}
+                  />
+                )}
+                {form.partnerLogo && (
+                  <img
+                    src={form.partnerLogo}
+                    alt="Partner logo preview"
+                    style={{ height: '40px', width: 'auto', objectFit: 'contain' }}
+                  />
+                )}
+                <div>
+                  <div style={{ fontWeight: 700, fontFamily: 'var(--font-display)' }}>
+                    {form.brandShortName || 'E-Cell FCRIT'}
+                  </div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                    {form.brandCollegeName || 'Fr. Conceicao Rodrigues Institute of Technology'}
+                  </div>
+                </div>
+              </div>
+              <span className="adm-badge adm-badge-green">E-Cell logo appears first on mobile &amp; desktop</span>
+            </div>
           </div>
 
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="set-hero-h">
-              Hero Headline
-            </label>
-            <input
-              id="set-hero-h"
-              className="adm-input"
-              value={form.heroHeadline}
-              onChange={(e) => setForm({ ...form, heroHeadline: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="set-hero-intro">
-              Hero Introduction
-            </label>
-            <textarea
-              id="set-hero-intro"
-              className="adm-textarea"
-              value={form.heroIntroduction}
-              onChange={(e) => setForm({ ...form, heroIntroduction: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-p-label">
-              Primary CTA Label
-            </label>
-            <input
-              id="set-p-label"
-              className="adm-input"
-              value={form.heroPrimaryLabel}
-              onChange={(e) => setForm({ ...form, heroPrimaryLabel: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-p-target">
-              Primary CTA Target
-            </label>
-            <input
-              id="set-p-target"
-              className="adm-input"
-              value={form.heroPrimaryTarget}
-              onChange={(e) => setForm({ ...form, heroPrimaryTarget: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-s-label">
-              Secondary CTA Label
-            </label>
-            <input
-              id="set-s-label"
-              className="adm-input"
-              value={form.heroSecondaryLabel}
-              onChange={(e) => setForm({ ...form, heroSecondaryLabel: e.target.value })}
-              required
-            />
-          </div>
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="set-s-target">
-              Secondary CTA Target
-            </label>
-            <input
-              id="set-s-target"
-              className="adm-input"
-              value={form.heroSecondaryTarget}
-              onChange={(e) => setForm({ ...form, heroSecondaryTarget: e.target.value })}
-              required
-            />
+          <div className="adm-card adm-form-grid">
+            <div className="adm-section-box adm-field-full">
+              <h4 className="adm-section-title">1. Organisation Name &amp; Official Logos</h4>
+              <div className="adm-form-grid">
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-short">
+                    Navbar Brand Short Name
+                  </label>
+                  <input
+                    id="set-short"
+                    className="adm-input"
+                    value={form.brandShortName}
+                    onChange={(e) => setForm({ ...form, brandShortName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-full">
+                    Full Organization Name
+                  </label>
+                  <input
+                    id="set-full"
+                    className="adm-input"
+                    value={form.brandFullName}
+                    onChange={(e) => setForm({ ...form, brandFullName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-college">
+                    College Subtitle
+                  </label>
+                  <input
+                    id="set-college"
+                    className="adm-input"
+                    value={form.brandCollegeName}
+                    onChange={(e) => setForm({ ...form, brandCollegeName: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-tagline">
+                    Brand Tagline
+                  </label>
+                  <input
+                    id="set-tagline"
+                    className="adm-input"
+                    value={form.brandTagline}
+                    onChange={(e) => setForm({ ...form, brandTagline: e.target.value })}
+                  />
+                </div>
+                <div className="adm-field">
+                  <MediaUploader
+                    label="Official E-Cell FCRIT Logo (Appears First)"
+                    folder={MEDIA_FOLDERS.BRAND}
+                    url={form.brandLogo}
+                    publicId={form.brandLogoPubId}
+                    onChange={({ url, publicId }) =>
+                      setForm({ ...form, brandLogo: url, brandLogoPubId: publicId })
+                    }
+                  />
+                </div>
+                <div className="adm-field">
+                  <MediaUploader
+                    label="Associated Organisation Logo (IIC / Partner)"
+                    folder={MEDIA_FOLDERS.BRAND}
+                    url={form.partnerLogo}
+                    publicId={form.partnerLogoPubId}
+                    onChange={({ url, publicId }) =>
+                      setForm({ ...form, partnerLogo: url, partnerLogoPubId: publicId })
+                    }
+                  />
+                </div>
+                <div className="adm-field adm-field-full">
+                  <label className="adm-checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={form.showPlaceholderTags}
+                      onChange={(e) => setForm({ ...form, showPlaceholderTags: e.target.checked })}
+                    />
+                    Show &ldquo;Sample Data&rdquo; labels on entries marked as placeholder
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="adm-section-box adm-field-full">
+              <h4 className="adm-section-title">2. Homepage Hero Banner</h4>
+              <div className="adm-form-grid">
+                <div className="adm-field adm-field-full">
+                  <label className="adm-label" htmlFor="set-hero-h">
+                    Main Homepage Headline
+                  </label>
+                  <input
+                    id="set-hero-h"
+                    className="adm-input"
+                    value={form.heroHeadline}
+                    onChange={(e) => setForm({ ...form, heroHeadline: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field adm-field-full">
+                  <label className="adm-label" htmlFor="set-hero-intro">
+                    Hero Introduction Paragraph
+                  </label>
+                  <textarea
+                    id="set-hero-intro"
+                    className="adm-textarea"
+                    value={form.heroIntroduction}
+                    onChange={(e) => setForm({ ...form, heroIntroduction: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-p-label">
+                    Main Button Text
+                  </label>
+                  <input
+                    id="set-p-label"
+                    className="adm-input"
+                    value={form.heroPrimaryLabel}
+                    onChange={(e) => setForm({ ...form, heroPrimaryLabel: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-p-target">
+                    Main Button Section Target
+                  </label>
+                  <input
+                    id="set-p-target"
+                    className="adm-input"
+                    value={form.heroPrimaryTarget}
+                    onChange={(e) => setForm({ ...form, heroPrimaryTarget: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-s-label">
+                    Secondary Button Text
+                  </label>
+                  <input
+                    id="set-s-label"
+                    className="adm-input"
+                    value={form.heroSecondaryLabel}
+                    onChange={(e) => setForm({ ...form, heroSecondaryLabel: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="adm-field">
+                  <label className="adm-label" htmlFor="set-s-target">
+                    Secondary Button Section Target
+                  </label>
+                  <input
+                    id="set-s-target"
+                    className="adm-input"
+                    value={form.heroSecondaryTarget}
+                    onChange={(e) => setForm({ ...form, heroSecondaryTarget: e.target.value })}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

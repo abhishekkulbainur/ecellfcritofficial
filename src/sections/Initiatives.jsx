@@ -8,6 +8,7 @@ export default function Initiatives() {
   return (
     <Section
       id="initiatives"
+      tone="emerald"
       title="Initiatives"
       subtitle="Ongoing programmes to help you learn, build and connect."
     >

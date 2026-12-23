@@ -4,6 +4,8 @@ import { recruitmentApi, teamApi } from '../../api/adminApi';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormModal from '../components/FormModal';
 import IconSelect from '../components/IconSelect';
+import RecordPreview from '../components/RecordPreview';
+import useFormDraft from '../hooks/useFormDraft';
 
 const EMPTY_FORM = {
   departmentId: '',
@@ -17,6 +19,21 @@ const EMPTY_FORM = {
   displayOrder: 0,
 };
 
+const buildBaseline = (role, count) =>
+  role
+    ? {
+        departmentId: role.departmentId || '',
+        departmentName: role.departmentName || role.departmentRef?.name || '',
+        icon: role.icon || 'Briefcase',
+        title: role.title || '',
+        description: role.description || '',
+        skillsText: Array.isArray(role.skills) ? role.skills.join(', ') : '',
+        isOpen: Boolean(role.isOpen),
+        placeholder: Boolean(role.placeholder),
+        displayOrder: role.displayOrder ?? 0,
+      }
+    : { ...EMPTY_FORM, displayOrder: count };
+
 export default function RecruitmentPage() {
   const [roles, setRoles] = useState([]);
   const [departments, setDepartments] = useState([]);
@@ -25,13 +42,22 @@ export default function RecruitmentPage() {
   const [notice, setNotice] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState(null);
+  const [modalMode, setModalMode] = useState('edit');
+  const [editingRecord, setEditingRecord] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const { savedAt, restored, clearDraft } = useFormDraft(
+    'recruitment',
+    editingRecord ? editingRecord.id : 'new',
+    form,
+    setForm,
+    modalOpen
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -41,7 +67,7 @@ export default function RecruitmentPage() {
       setRoles(rRes.roles || []);
       setDepartments(dRes.departments || []);
     } catch (err) {
-      setError(err.message || 'Failed to load recruitment roles.');
+      setError(err.message || 'Failed to load open team roles.');
     } finally {
       setLoading(false);
     }
@@ -52,33 +78,33 @@ export default function RecruitmentPage() {
   }, [loadData]);
 
   const openCreate = () => {
-    setEditingId(null);
-    setForm({ ...EMPTY_FORM, displayOrder: roles.length });
+    setEditingRecord(null);
+    setForm(buildBaseline(null, roles.length));
     setFormError('');
+    setModalMode('edit');
     setModalOpen(true);
   };
 
   const openEdit = (role) => {
-    setEditingId(role.id);
-    setForm({
-      departmentId: role.departmentId || '',
-      departmentName: role.departmentName || role.departmentRef?.name || '',
-      icon: role.icon || 'Briefcase',
-      title: role.title || '',
-      description: role.description || '',
-      skillsText: Array.isArray(role.skills) ? role.skills.join(', ') : '',
-      isOpen: Boolean(role.isOpen),
-      placeholder: Boolean(role.placeholder),
-      displayOrder: role.displayOrder ?? 0,
-    });
+    setEditingRecord(role);
+    setForm(buildBaseline(role, roles.length));
     setFormError('');
+    setModalMode('edit');
     setModalOpen(true);
   };
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const saveWithPublish = async (publishFlag, e) => {
+    if (e?.preventDefault) e.preventDefault();
     setFormError('');
+
+    if (form.title.trim().length < 2 || form.departmentName.trim().length < 2 || form.description.trim().length < 4) {
+      setFormError('Please enter Role Title, Department Name, and Description.');
+      setModalMode('edit');
+      return;
+    }
+
     setSaving(true);
+    const shouldPublish = typeof publishFlag === 'boolean' ? publishFlag : Boolean(form.isOpen);
 
     const payload = {
       departmentId: form.departmentId || null,
@@ -90,23 +116,24 @@ export default function RecruitmentPage() {
         .split(/,|\r?\n/)
         .map((s) => s.trim())
         .filter(Boolean),
-      isOpen: Boolean(form.isOpen),
+      isOpen: shouldPublish,
       placeholder: Boolean(form.placeholder),
       displayOrder: Number(form.displayOrder) || 0,
     };
 
     try {
-      if (editingId) {
-        await recruitmentApi.update(editingId, payload);
-        setNotice('Recruitment role updated successfully.');
+      if (editingRecord) {
+        await recruitmentApi.update(editingRecord.id, payload);
+        setNotice(`"${payload.title}" ${shouldPublish ? 'updated and open on website' : 'saved as closed draft'}.`);
       } else {
         await recruitmentApi.create(payload);
-        setNotice('Recruitment role created successfully.');
+        setNotice(`"${payload.title}" ${shouldPublish ? 'published in Join Us' : 'saved as draft'}.`);
       }
+      clearDraft();
       setModalOpen(false);
       await loadData();
     } catch (err) {
-      setFormError(err.message || 'Could not save recruitment role.');
+      setFormError(err.message || 'Could not save position.');
     } finally {
       setSaving(false);
     }
@@ -116,10 +143,10 @@ export default function RecruitmentPage() {
     setError('');
     try {
       await recruitmentApi.update(role.id, { isOpen: !role.isOpen });
-      setNotice(`Role "${role.title}" ${!role.isOpen ? 'opened / published' : 'closed / hidden'}.`);
+      setNotice(`Role "${role.title}" ${!role.isOpen ? 'is now Open on website' : 'moved to Draft (Closed)'}.`);
       await loadData();
     } catch (err) {
-      setError(err.message || 'Failed to update role visibility.');
+      setError(err.message || 'Failed to update role status.');
     }
   };
 
@@ -143,14 +170,14 @@ export default function RecruitmentPage() {
     <div>
       <div className="adm-page-header">
         <div>
-          <h2 className="adm-page-title">Recruitment Roles</h2>
+          <h2 className="adm-page-title">Team Recruitment Roles</h2>
           <p className="adm-page-desc">
-            Manage open team positions shown in the Join Us section (external application link configured in Site Settings).
+            Manage open positions shown in the &ldquo;Join Us&rdquo; section. Students apply using the link set in Website Settings.
           </p>
         </div>
         <button type="button" className="adm-btn adm-btn-primary" onClick={openCreate}>
           <Plus size={16} aria-hidden="true" />
-          Add Role
+          Add Open Role
         </button>
       </div>
 
@@ -166,7 +193,7 @@ export default function RecruitmentPage() {
       )}
 
       {loading ? (
-        <div className="adm-card">Loading recruitment roles...</div>
+        <div className="adm-card">Loading open team roles...</div>
       ) : roles.length === 0 ? (
         <div className="adm-card adm-empty">
           <Briefcase size={28} style={{ marginBottom: '0.5rem', opacity: 0.6 }} />
@@ -177,10 +204,10 @@ export default function RecruitmentPage() {
           <table className="adm-table">
             <thead>
               <tr>
-                <th>Role Title</th>
+                <th>Position Title</th>
                 <th>Department</th>
-                <th>Skills</th>
-                <th>Status</th>
+                <th>Skills Looked For</th>
+                <th>Website Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -189,8 +216,8 @@ export default function RecruitmentPage() {
                 <tr key={r.id}>
                   <td>
                     <div style={{ fontWeight: 600 }}>{r.title}</div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                      Icon: {r.icon} · Order #{r.displayOrder}
+                    <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                      Display #{r.displayOrder}
                     </div>
                   </td>
                   <td>{r.departmentRef?.name || r.departmentName}</td>
@@ -203,7 +230,7 @@ export default function RecruitmentPage() {
                       onClick={() => toggleOpen(r)}
                     >
                       {r.isOpen ? <Eye size={13} /> : <EyeOff size={13} />}
-                      {r.isOpen ? 'Open / Published' : 'Closed / Hidden'}
+                      {r.isOpen ? 'Live on Site' : 'Closed / Draft'}
                     </button>
                   </td>
                   <td>
@@ -235,11 +262,22 @@ export default function RecruitmentPage() {
 
       <FormModal
         open={modalOpen}
-        title={editingId ? 'Edit Recruitment Role' : 'Add Recruitment Role'}
+        title={editingRecord ? 'Edit Team Role' : 'Add Open Team Role'}
         onClose={() => !saving && setModalOpen(false)}
-        onSubmit={handleSave}
+        onSubmit={(e) => saveWithPublish(undefined, e)}
         saving={saving}
-        submitLabel={editingId ? 'Update Role' : 'Create Role'}
+        mode={modalMode}
+        onModeChange={setModalMode}
+        previewRender={<RecordPreview type="role" data={form} />}
+        onSaveDraft={() => saveWithPublish(false)}
+        onPublish={() => saveWithPublish(true)}
+        isCurrentlyPublished={editingRecord ? Boolean(form.isOpen) : undefined}
+        autosaveAt={savedAt}
+        draftRestored={restored}
+        onDiscardDraft={() => {
+          clearDraft();
+          setForm(buildBaseline(editingRecord, roles.length));
+        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -247,138 +285,140 @@ export default function RecruitmentPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="rec-title">
-              Role Title *
-            </label>
-            <input
-              id="rec-title"
-              className="adm-input"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              required
-              minLength={2}
-            />
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">1. Role Basics &amp; Department</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="rec-title">
+                  Position Title *
+                </label>
+                <input
+                  id="rec-title"
+                  className="adm-input"
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  required
+                  minLength={2}
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="rec-icon">
+                  Role Icon *
+                </label>
+                <IconSelect
+                  id="rec-icon"
+                  value={form.icon}
+                  onChange={(icon) => setForm({ ...form, icon })}
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="rec-deptref">
+                  Select Existing Department (optional)
+                </label>
+                <select
+                  id="rec-deptref"
+                  className="adm-select"
+                  value={form.departmentId}
+                  onChange={(e) => {
+                    const dept = departments.find((d) => d.id === e.target.value);
+                    setForm({
+                      ...form,
+                      departmentId: e.target.value,
+                      departmentName: dept ? dept.name : form.departmentName,
+                    });
+                  }}
+                >
+                  <option value="">None / Custom</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="rec-deptname">
+                  Department Name Shown on Website *
+                </label>
+                <input
+                  id="rec-deptname"
+                  className="adm-input"
+                  value={form.departmentName}
+                  onChange={(e) => setForm({ ...form, departmentName: e.target.value })}
+                  placeholder="Technical, Design, Corporate, PR"
+                  required
+                  minLength={2}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="rec-icon">
-              Icon *
-            </label>
-            <IconSelect
-              id="rec-icon"
-              value={form.icon}
-              onChange={(icon) => setForm({ ...form, icon })}
-            />
-          </div>
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">2. Description &amp; Required Skills</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="rec-desc">
+                  Role Responsibilities *
+                </label>
+                <textarea
+                  id="rec-desc"
+                  className="adm-textarea"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  required
+                  minLength={4}
+                />
+              </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="rec-deptref">
-              Link Department (optional)
-            </label>
-            <select
-              id="rec-deptref"
-              className="adm-select"
-              value={form.departmentId}
-              onChange={(e) => {
-                const dept = departments.find((d) => d.id === e.target.value);
-                setForm({
-                  ...form,
-                  departmentId: e.target.value,
-                  departmentName: dept ? dept.name : form.departmentName,
-                });
-              }}
-            >
-              <option value="">None</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="rec-skills">
+                  Helpful Skills (comma-separated)
+                </label>
+                <input
+                  id="rec-skills"
+                  className="adm-input"
+                  value={form.skillsText}
+                  onChange={(e) => setForm({ ...form, skillsText: e.target.value })}
+                  placeholder="React, Figma, Public Speaking, Canva"
+                />
+              </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="rec-deptname">
-              Department Display Name *
-            </label>
-            <input
-              id="rec-deptname"
-              className="adm-input"
-              value={form.departmentName}
-              onChange={(e) => setForm({ ...form, departmentName: e.target.value })}
-              placeholder="Technical / Design / Corporate"
-              required
-              minLength={2}
-            />
-          </div>
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="rec-order">
+                  Display Order (0 shows first)
+                </label>
+                <input
+                  id="rec-order"
+                  type="number"
+                  min={0}
+                  className="adm-input"
+                  value={form.displayOrder}
+                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+                />
+              </div>
 
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="rec-desc">
-              Description *
-            </label>
-            <textarea
-              id="rec-desc"
-              className="adm-textarea"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              required
-              minLength={4}
-            />
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="rec-skills">
-              Skills (comma-separated)
-            </label>
-            <input
-              id="rec-skills"
-              className="adm-input"
-              value={form.skillsText}
-              onChange={(e) => setForm({ ...form, skillsText: e.target.value })}
-              placeholder="React, Figma, Communication"
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="rec-order">
-              Display Order
-            </label>
-            <input
-              id="rec-order"
-              type="number"
-              min={0}
-              className="adm-input"
-              value={form.displayOrder}
-              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
-            />
-          </div>
-
-          <div className="adm-field" style={{ justifyContent: 'center', gap: '0.45rem' }}>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={form.isOpen}
-                onChange={(e) => setForm({ ...form, isOpen: e.target.checked })}
-              />
-              Open & published on website
-            </label>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={form.placeholder}
-                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-              />
-              Mark as placeholder data
-            </label>
+              <div className="adm-field" style={{ justifyContent: 'center' }}>
+                <label className="adm-checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={form.placeholder}
+                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+                  />
+                  Mark as sample/placeholder entry
+                </label>
+              </div>
+            </div>
           </div>
         </div>
       </FormModal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Recruitment Role"
-        message={`Delete "${deleteTarget?.title}"? This cannot be undone.`}
+        title="Delete Recruitment Role Permanently"
+        message={`Delete "${deleteTarget?.title}"? To temporarily close applications instead, cancel and mark it Closed / Draft.`}
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

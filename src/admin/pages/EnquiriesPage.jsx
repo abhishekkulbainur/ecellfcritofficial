@@ -5,7 +5,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import FormModal from '../components/FormModal';
 
 const STATUS_META = {
-  new: { label: 'New', badge: 'adm-badge-gold' },
+  new: { label: 'Waiting for Reply', badge: 'adm-badge-gold' },
   in_progress: { label: 'In Progress', badge: 'adm-badge-blue' },
   resolved: { label: 'Resolved', badge: 'adm-badge-green' },
   archived: { label: 'Archived', badge: 'adm-badge-muted' },
@@ -120,9 +120,9 @@ export default function EnquiriesPage() {
     <div>
       <div className="adm-page-header">
         <div>
-          <h2 className="adm-page-title">Contact Enquiries</h2>
+          <h2 className="adm-page-title">Contact Messages</h2>
           <p className="adm-page-desc">
-            Review messages submitted via the public Contact Us form, update resolution status, and save internal notes.
+            Read questions sent through the Contact Us form, mark messages as resolved, and save internal faculty notes.
           </p>
         </div>
       </div>
@@ -139,10 +139,10 @@ export default function EnquiriesPage() {
       )}
 
       <div className="adm-toolbar">
-        <div className="adm-tabs" role="tablist" aria-label="Filter enquiries by status">
+        <div className="adm-tabs" role="tablist" aria-label="Filter messages by reply status">
           {[
-            { value: '', label: 'All' },
-            { value: 'new', label: 'New' },
+            { value: '', label: 'All Messages' },
+            { value: 'new', label: 'Waiting for Reply' },
             { value: 'in_progress', label: 'In Progress' },
             { value: 'resolved', label: 'Resolved' },
             { value: 'archived', label: 'Archived' },
@@ -163,25 +163,25 @@ export default function EnquiriesPage() {
           ))}
         </div>
 
-        <span className="adm-help">Total: {pagination.total || 0}</span>
+        <span className="adm-help">Total Messages: {pagination.total || 0}</span>
       </div>
 
       {loading ? (
-        <div className="adm-card">Loading contact enquiries...</div>
+        <div className="adm-card">Loading contact messages...</div>
       ) : enquiries.length === 0 ? (
         <div className="adm-card adm-empty">
           <Mail size={28} style={{ marginBottom: '0.5rem', opacity: 0.6 }} />
-          <div>No contact enquiries found for this filter.</div>
+          <div>No messages match this status filter.</div>
         </div>
       ) : (
         <div className="adm-table-wrap">
           <table className="adm-table">
             <thead>
               <tr>
-                <th>Sender</th>
-                <th>Subject & Message</th>
-                <th>Received</th>
-                <th>Status</th>
+                <th>From</th>
+                <th>Subject &amp; Message</th>
+                <th>Received On</th>
+                <th>Reply Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -238,7 +238,7 @@ export default function EnquiriesPage() {
                           onClick={() => openDetails(enq)}
                         >
                           <Eye size={14} aria-hidden="true" />
-                          View / Notes
+                          Read &amp; Reply Notes
                         </button>
                         <button
                           type="button"
@@ -284,11 +284,11 @@ export default function EnquiriesPage() {
 
       <FormModal
         open={Boolean(selected)}
-        title={selected ? `Enquiry from ${selected.name}` : 'Enquiry Details'}
+        title={selected ? `Message from ${selected.name}` : 'Message Details'}
         onClose={() => !saving && setSelected(null)}
         onSubmit={handleUpdate}
         saving={saving}
-        submitLabel="Save Update"
+        submitLabel="Save Follow-up Update"
       >
         {selected && (
           <div style={{ display: 'grid', gap: '1rem' }}>
@@ -300,27 +300,27 @@ export default function EnquiriesPage() {
 
             <div className="adm-sublist-box">
               <div>
-                <strong>From:</strong> {selected.name} ({selected.email})
+                <strong>Sender:</strong> {selected.name} ({selected.email})
               </div>
               <div>
                 <strong>Subject:</strong> {selected.subject}
               </div>
               <div>
-                <strong>Submitted:</strong> {formatDateTime(selected.createdAt)}
+                <strong>Received:</strong> {formatDateTime(selected.createdAt)}
               </div>
               {selected.resolvedBy && (
                 <div>
-                  <strong>Updated by:</strong> {selected.resolvedBy.name || selected.resolvedBy.email}
+                  <strong>Last Updated By:</strong> {selected.resolvedBy.name || selected.resolvedBy.email}
                 </div>
               )}
-              <div style={{ marginTop: '0.35rem', whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>
+              <div style={{ marginTop: '0.45rem', whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
                 {selected.message}
               </div>
             </div>
 
             <div className="adm-field">
               <label className="adm-label" htmlFor="enq-status">
-                Status
+                Reply Status
               </label>
               <select
                 id="enq-status"
@@ -338,14 +338,14 @@ export default function EnquiriesPage() {
 
             <div className="adm-field">
               <label className="adm-label" htmlFor="enq-notes">
-                Internal Admin Notes
+                Internal Faculty / Committee Notes
               </label>
               <textarea
                 id="enq-notes"
                 className="adm-textarea"
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                placeholder="Add follow-up context or resolution remarks (visible only to admins)..."
+                placeholder="Write follow-up remarks here (only visible to signed-in admins)..."
               />
             </div>
           </div>
@@ -354,8 +354,8 @@ export default function EnquiriesPage() {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Enquiry"
-        message={`Delete enquiry from "${deleteTarget?.name}" (${deleteTarget?.email})? This cannot be undone.`}
+        title="Delete Message Permanently"
+        message={`Delete message from "${deleteTarget?.name}" (${deleteTarget?.email})? This cannot be undone.`}
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

@@ -17,7 +17,9 @@ export default function Hero() {
         <img src="/images/hero-light.jpg" alt="" className="hero__bg-img hero__bg-img--light" decoding="async" />
         <img src="/images/hero-dark.jpg" alt="" className="hero__bg-img hero__bg-img--dark" decoding="async" />
         <div className="hero__scrim" />
+        <div className="hero__mesh" />
         <div className="hero__glow hero__glow--one" />
+        <div className="hero__glow hero__glow--two" />
         <AmbientBackground density="hero" />
       </div>
 

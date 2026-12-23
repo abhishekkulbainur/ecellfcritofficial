@@ -5,6 +5,8 @@ import { MEDIA_FOLDERS } from '../../config/media';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormModal from '../components/FormModal';
 import MediaUploader from '../components/MediaUploader';
+import RecordPreview from '../components/RecordPreview';
+import useFormDraft from '../hooks/useFormDraft';
 
 const EMPTY_FORM = {
   status: 'upcoming',
@@ -26,6 +28,27 @@ const EMPTY_FORM = {
 
 const toDateInput = (val) => (val ? String(val).slice(0, 10) : '');
 
+const buildBaseline = (ev, count) =>
+  ev
+    ? {
+        status: ev.status || 'upcoming',
+        title: ev.title || '',
+        category: ev.category || '',
+        date: toDateInput(ev.date),
+        time: ev.time || '',
+        venue: ev.venue || '',
+        speakers: Array.isArray(ev.speakers) ? ev.speakers.map((s) => ({ name: s.name || '', role: s.role || '' })) : [],
+        description: ev.description || '',
+        detailsText: Array.isArray(ev.details) ? ev.details.join('\n\n') : '',
+        poster: ev.poster || null,
+        posterPublicId: ev.posterPublicId || null,
+        registerUrl: ev.registerUrl || '',
+        placeholder: Boolean(ev.placeholder),
+        displayOrder: ev.displayOrder ?? 0,
+        isPublished: Boolean(ev.isPublished),
+      }
+    : { ...EMPTY_FORM, displayOrder: count };
+
 export default function EventsPage() {
   const [events, setEvents] = useState([]);
   const [filter, setFilter] = useState('all');
@@ -34,13 +57,22 @@ export default function EventsPage() {
   const [notice, setNotice] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState(null);
+  const [modalMode, setModalMode] = useState('edit');
+  const [editingRecord, setEditingRecord] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const { savedAt, restored, clearDraft } = useFormDraft(
+    'event',
+    editingRecord ? editingRecord.id : 'new',
+    form,
+    setForm,
+    modalOpen
+  );
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -60,39 +92,33 @@ export default function EventsPage() {
   }, [loadEvents]);
 
   const openCreate = () => {
-    setEditingId(null);
-    setForm({ ...EMPTY_FORM, displayOrder: events.length });
+    setEditingRecord(null);
+    setForm(buildBaseline(null, events.length));
     setFormError('');
+    setModalMode('edit');
     setModalOpen(true);
   };
 
   const openEdit = (ev) => {
-    setEditingId(ev.id);
-    setForm({
-      status: ev.status || 'upcoming',
-      title: ev.title || '',
-      category: ev.category || '',
-      date: toDateInput(ev.date),
-      time: ev.time || '',
-      venue: ev.venue || '',
-      speakers: Array.isArray(ev.speakers) ? ev.speakers.map((s) => ({ name: s.name || '', role: s.role || '' })) : [],
-      description: ev.description || '',
-      detailsText: Array.isArray(ev.details) ? ev.details.join('\n\n') : '',
-      poster: ev.poster || null,
-      posterPublicId: ev.posterPublicId || null,
-      registerUrl: ev.registerUrl || '',
-      placeholder: Boolean(ev.placeholder),
-      displayOrder: ev.displayOrder ?? 0,
-      isPublished: Boolean(ev.isPublished),
-    });
+    setEditingRecord(ev);
+    setForm(buildBaseline(ev, events.length));
     setFormError('');
+    setModalMode('edit');
     setModalOpen(true);
   };
 
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const saveWithPublish = async (publishFlag, e) => {
+    if (e?.preventDefault) e.preventDefault();
     setFormError('');
+
+    if (form.title.trim().length < 2 || !form.category.trim() || !form.date || !form.time.trim() || !form.venue.trim() || form.description.trim().length < 4) {
+      setFormError('Please fill in all required event details (Title, Category, Date, Time, Venue, and Summary).');
+      setModalMode('edit');
+      return;
+    }
+
     setSaving(true);
+    const shouldPublish = typeof publishFlag === 'boolean' ? publishFlag : Boolean(form.isPublished);
 
     const payload = {
       status: form.status,
@@ -114,17 +140,18 @@ export default function EventsPage() {
       registerUrl: form.registerUrl.trim(),
       placeholder: Boolean(form.placeholder),
       displayOrder: Number(form.displayOrder) || 0,
-      isPublished: Boolean(form.isPublished),
+      isPublished: shouldPublish,
     };
 
     try {
-      if (editingId) {
-        await eventsApi.update(editingId, payload);
-        setNotice('Event updated successfully.');
+      if (editingRecord) {
+        await eventsApi.update(editingRecord.id, payload);
+        setNotice(`"${payload.title}" ${shouldPublish ? 'updated and live on website' : 'saved as hidden draft'}.`);
       } else {
         await eventsApi.create(payload);
-        setNotice('Event created successfully.');
+        setNotice(`"${payload.title}" ${shouldPublish ? 'published to website' : 'saved as draft'}.`);
       }
+      clearDraft();
       setModalOpen(false);
       await loadEvents();
     } catch (err) {
@@ -138,10 +165,10 @@ export default function EventsPage() {
     setError('');
     try {
       await eventsApi.update(ev.id, { isPublished: !ev.isPublished });
-      setNotice(`Event "${ev.title}" ${!ev.isPublished ? 'published' : 'unpublished'}.`);
+      setNotice(`Event "${ev.title}" ${!ev.isPublished ? 'is now live on website' : 'moved to Draft (Hidden)'}.`);
       await loadEvents();
     } catch (err) {
-      setError(err.message || 'Failed to update publish status.');
+      setError(err.message || 'Failed to update visibility.');
     }
   };
 
@@ -185,14 +212,14 @@ export default function EventsPage() {
     <div>
       <div className="adm-page-header">
         <div>
-          <h2 className="adm-page-title">Events</h2>
+          <h2 className="adm-page-title">Events &amp; Workshops</h2>
           <p className="adm-page-desc">
-            Manage upcoming and past flagship events, posters, speakers, and external registration links.
+            Add or update upcoming events and past highlights. You can save entries privately as drafts or publish them immediately.
           </p>
         </div>
         <button type="button" className="adm-btn adm-btn-primary" onClick={openCreate}>
           <Plus size={16} aria-hidden="true" />
-          Add Event
+          Add New Event
         </button>
       </div>
 
@@ -208,7 +235,7 @@ export default function EventsPage() {
       )}
 
       <div className="adm-toolbar">
-        <div className="adm-tabs" role="tablist" aria-label="Filter events by status">
+        <div className="adm-tabs" role="tablist" aria-label="Filter events by schedule">
           {['all', 'upcoming', 'past'].map((tab) => (
             <button
               key={tab}
@@ -218,7 +245,9 @@ export default function EventsPage() {
               className={`adm-tab ${filter === tab ? 'active' : ''}`}
               onClick={() => setFilter(tab)}
             >
-              {tab === 'all' ? `All (${events.length})` : `${tab[0].toUpperCase() + tab.slice(1)} (${events.filter((e) => e.status === tab).length})`}
+              {tab === 'all'
+                ? `All Events (${events.length})`
+                : `${tab[0].toUpperCase() + tab.slice(1)} (${events.filter((e) => e.status === tab).length})`}
             </button>
           ))}
         </div>
@@ -229,7 +258,7 @@ export default function EventsPage() {
       ) : visibleEvents.length === 0 ? (
         <div className="adm-card adm-empty">
           <CalendarDays size={28} style={{ marginBottom: '0.5rem', opacity: 0.6 }} />
-          <div>No events match this filter.</div>
+          <div>No events match this filter yet. Click &ldquo;Add New Event&rdquo; to create one.</div>
         </div>
       ) : (
         <div className="adm-table-wrap">
@@ -237,9 +266,9 @@ export default function EventsPage() {
             <thead>
               <tr>
                 <th>Event</th>
-                <th>Status</th>
-                <th>Date & Venue</th>
-                <th>Visibility</th>
+                <th>Schedule Type</th>
+                <th>Date &amp; Venue</th>
+                <th>Website Status</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
@@ -257,20 +286,20 @@ export default function EventsPage() {
                       )}
                       <div>
                         <div style={{ fontWeight: 600 }}>{ev.title}</div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-                          {ev.category} · Order #{ev.displayOrder}
+                        <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                          {ev.category} · Display #{ev.displayOrder}
                         </div>
                       </div>
                     </div>
                   </td>
                   <td>
                     <span className={`adm-badge ${ev.status === 'upcoming' ? 'adm-badge-gold' : 'adm-badge-blue'}`}>
-                      {ev.status}
+                      {ev.status === 'upcoming' ? 'Upcoming' : 'Past Event'}
                     </span>
                   </td>
                   <td>
                     <div>{toDateInput(ev.date)} · {ev.time}</div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>{ev.venue}</div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>{ev.venue}</div>
                   </td>
                   <td>
                     <button
@@ -278,10 +307,10 @@ export default function EventsPage() {
                       className={`adm-badge ${ev.isPublished ? 'adm-badge-green' : 'adm-badge-muted'}`}
                       style={{ border: 'none', cursor: 'pointer' }}
                       onClick={() => togglePublish(ev)}
-                      title={ev.isPublished ? 'Click to unpublish' : 'Click to publish'}
+                      title={ev.isPublished ? 'Click to hide from website' : 'Click to publish on website'}
                     >
                       {ev.isPublished ? <Eye size={13} /> : <EyeOff size={13} />}
-                      {ev.isPublished ? 'Published' : 'Hidden'}
+                      {ev.isPublished ? 'Live on Site' : 'Draft (Hidden)'}
                     </button>
                   </td>
                   <td>
@@ -313,11 +342,22 @@ export default function EventsPage() {
 
       <FormModal
         open={modalOpen}
-        title={editingId ? 'Edit Event' : 'Add New Event'}
+        title={editingRecord ? 'Edit Event' : 'Add New Event'}
         onClose={() => !saving && setModalOpen(false)}
-        onSubmit={handleSave}
+        onSubmit={(e) => saveWithPublish(undefined, e)}
         saving={saving}
-        submitLabel={editingId ? 'Update Event' : 'Create Event'}
+        mode={modalMode}
+        onModeChange={setModalMode}
+        previewRender={<RecordPreview type="event" data={form} />}
+        onSaveDraft={() => saveWithPublish(false)}
+        onPublish={() => saveWithPublish(true)}
+        isCurrentlyPublished={editingRecord ? Boolean(form.isPublished) : undefined}
+        autosaveAt={savedAt}
+        draftRestored={restored}
+        onDiscardDraft={() => {
+          clearDraft();
+          setForm(buildBaseline(editingRecord, events.length));
+        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -326,219 +366,228 @@ export default function EventsPage() {
         )}
 
         <div className="adm-form-grid">
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="ev-title">
-              Title *
-            </label>
-            <input
-              id="ev-title"
-              className="adm-input"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              required
-              minLength={2}
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="ev-status">
-              Event Timeline *
-            </label>
-            <select
-              id="ev-status"
-              className="adm-select"
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value })}
-            >
-              <option value="upcoming">Upcoming</option>
-              <option value="past">Past</option>
-            </select>
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="ev-cat">
-              Category *
-            </label>
-            <input
-              id="ev-cat"
-              className="adm-input"
-              value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
-              placeholder="Flagship Summit / Competition / Workshop"
-              required
-              minLength={2}
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="ev-date">
-              Date *
-            </label>
-            <input
-              id="ev-date"
-              type="date"
-              className="adm-input"
-              value={form.date}
-              onChange={(e) => setForm({ ...form, date: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="ev-time">
-              Time *
-            </label>
-            <input
-              id="ev-time"
-              className="adm-input"
-              value={form.time}
-              onChange={(e) => setForm({ ...form, time: e.target.value })}
-              placeholder="10:00 AM - 05:00 PM"
-              required
-            />
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="ev-venue">
-              Venue *
-            </label>
-            <input
-              id="ev-venue"
-              className="adm-input"
-              value={form.venue}
-              onChange={(e) => setForm({ ...form, venue: e.target.value })}
-              placeholder="FCRIT Auditorium, Vashi"
-              required
-            />
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="ev-desc">
-              Short Summary *
-            </label>
-            <textarea
-              id="ev-desc"
-              className="adm-textarea"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              required
-              minLength={4}
-            />
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="ev-details">
-              Detailed Paragraphs (one per line)
-            </label>
-            <textarea
-              id="ev-details"
-              className="adm-textarea"
-              value={form.detailsText}
-              onChange={(e) => setForm({ ...form, detailsText: e.target.value })}
-              placeholder="Add detail paragraphs separated by newlines"
-            />
-          </div>
-
-          <div className="adm-field adm-field-full">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="adm-label">Speakers / Guests</span>
-              <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={addSpeaker}>
-                <Plus size={14} aria-hidden="true" />
-                Add Speaker
-              </button>
-            </div>
-            {form.speakers.length > 0 && (
-              <div className="adm-sublist-box">
-                {form.speakers.map((sp, idx) => (
-                  <div key={idx} className="adm-sublist-row">
-                    <input
-                      className="adm-input"
-                      placeholder="Speaker name"
-                      value={sp.name}
-                      onChange={(e) => updateSpeaker(idx, 'name', e.target.value)}
-                    />
-                    <input
-                      className="adm-input"
-                      placeholder="Role / Title"
-                      value={sp.role}
-                      onChange={(e) => updateSpeaker(idx, 'role', e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => removeSpeaker(idx)}
-                      aria-label="Remove speaker"
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
-                ))}
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">1. Event Basics</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="ev-title">
+                  Event Name / Title *
+                </label>
+                <input
+                  id="ev-title"
+                  className="adm-input"
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="e.g., E-Summit 2026"
+                  required
+                  minLength={2}
+                />
               </div>
-            )}
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="ev-status">
+                  Event Schedule Section *
+                </label>
+                <select
+                  id="ev-status"
+                  className="adm-select"
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                >
+                  <option value="upcoming">Upcoming Events</option>
+                  <option value="past">Past Events</option>
+                </select>
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="ev-cat">
+                  Event Category *
+                </label>
+                <input
+                  id="ev-cat"
+                  className="adm-input"
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="e.g., Flagship Summit, Workshop, Competition"
+                  required
+                  minLength={2}
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="ev-date">
+                  Event Date *
+                </label>
+                <input
+                  id="ev-date"
+                  type="date"
+                  className="adm-input"
+                  value={form.date}
+                  onChange={(e) => setForm({ ...form, date: e.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="ev-time">
+                  Event Timing *
+                </label>
+                <input
+                  id="ev-time"
+                  className="adm-input"
+                  value={form.time}
+                  onChange={(e) => setForm({ ...form, time: e.target.value })}
+                  placeholder="10:00 AM - 05:00 PM"
+                  required
+                />
+              </div>
+
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="ev-venue">
+                  Venue / Location *
+                </label>
+                <input
+                  id="ev-venue"
+                  className="adm-input"
+                  value={form.venue}
+                  onChange={(e) => setForm({ ...form, venue: e.target.value })}
+                  placeholder="FCRIT Auditorium, Vashi"
+                  required
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="adm-field adm-field-full">
-            <MediaUploader
-              label="Event Poster"
-              folder={MEDIA_FOLDERS.EVENTS}
-              url={form.poster}
-              publicId={form.posterPublicId}
-              onChange={({ url, publicId }) => setForm({ ...form, poster: url, posterPublicId: publicId })}
-            />
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">2. Description &amp; Speakers</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="ev-desc">
+                  Short Summary (shown on event card) *
+                </label>
+                <textarea
+                  id="ev-desc"
+                  className="adm-textarea"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  placeholder="Write 1–2 sentences describing what attendees will experience."
+                  required
+                  minLength={4}
+                />
+              </div>
+
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="ev-details">
+                  Full Event Highlights / Agenda (optional, one point per line)
+                </label>
+                <textarea
+                  id="ev-details"
+                  className="adm-textarea"
+                  value={form.detailsText}
+                  onChange={(e) => setForm({ ...form, detailsText: e.target.value })}
+                  placeholder="Add agenda notes or key takeaways, each on a new line"
+                />
+              </div>
+
+              <div className="adm-field adm-field-full">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <span className="adm-label">Guest Speakers (optional)</span>
+                  <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={addSpeaker}>
+                    <Plus size={14} aria-hidden="true" />
+                    Add Speaker
+                  </button>
+                </div>
+                {form.speakers.length > 0 && (
+                  <div className="adm-sublist-box">
+                    {form.speakers.map((sp, idx) => (
+                      <div key={idx} className="adm-sublist-row">
+                        <input
+                          className="adm-input"
+                          placeholder="Speaker name"
+                          value={sp.name}
+                          onChange={(e) => updateSpeaker(idx, 'name', e.target.value)}
+                        />
+                        <input
+                          className="adm-input"
+                          placeholder="Designation / Company"
+                          value={sp.role}
+                          onChange={(e) => updateSpeaker(idx, 'role', e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          onClick={() => removeSpeaker(idx)}
+                          aria-label="Remove speaker"
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="adm-field adm-field-full">
-            <label className="adm-label" htmlFor="ev-reg">
-              External Registration URL (optional)
-            </label>
-            <input
-              id="ev-reg"
-              className="adm-input"
-              value={form.registerUrl}
-              onChange={(e) => setForm({ ...form, registerUrl: e.target.value })}
-              placeholder="https://unstop.com/... or Google Form link"
-            />
-          </div>
+          <div className="adm-section-box adm-field-full">
+            <h4 className="adm-section-title">3. Poster, Registration Link &amp; Display Order</h4>
+            <div className="adm-form-grid">
+              <div className="adm-field adm-field-full">
+                <MediaUploader
+                  label="Event Poster Image"
+                  folder={MEDIA_FOLDERS.EVENTS}
+                  url={form.poster}
+                  publicId={form.posterPublicId}
+                  onChange={({ url, publicId }) => setForm({ ...form, poster: url, posterPublicId: publicId })}
+                />
+              </div>
 
-          <div className="adm-field">
-            <label className="adm-label" htmlFor="ev-order">
-              Display Order
-            </label>
-            <input
-              id="ev-order"
-              type="number"
-              min={0}
-              className="adm-input"
-              value={form.displayOrder}
-              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
-            />
-          </div>
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="ev-reg">
+                  Registration Link (optional)
+                </label>
+                <input
+                  id="ev-reg"
+                  className="adm-input"
+                  value={form.registerUrl}
+                  onChange={(e) => setForm({ ...form, registerUrl: e.target.value })}
+                  placeholder="https://unstop.com/... or Google Form link"
+                />
+              </div>
 
-          <div className="adm-field" style={{ justifyContent: 'center', gap: '0.5rem' }}>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={form.isPublished}
-                onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
-              />
-              Published on public website
-            </label>
-            <label className="adm-checkbox-row">
-              <input
-                type="checkbox"
-                checked={form.placeholder}
-                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-              />
-              Mark as placeholder data
-            </label>
+              <div className="adm-field">
+                <label className="adm-label" htmlFor="ev-order">
+                  Display Order (0 shows first)
+                </label>
+                <input
+                  id="ev-order"
+                  type="number"
+                  min={0}
+                  className="adm-input"
+                  value={form.displayOrder}
+                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+                />
+              </div>
+
+              <div className="adm-field" style={{ justifyContent: 'center' }}>
+                <label className="adm-checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={form.placeholder}
+                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+                  />
+                  Mark as sample/placeholder entry
+                </label>
+              </div>
+            </div>
           </div>
         </div>
       </FormModal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Event"
-        message={`Are you sure you want to delete "${deleteTarget?.title}"? This cannot be undone.`}
+        title="Delete Event Permanently"
+        message={`Are you sure you want to delete "${deleteTarget?.title}"? If you only want to hide it from the website temporarily, cancel and switch its status to Draft (Hidden) instead.`}
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}

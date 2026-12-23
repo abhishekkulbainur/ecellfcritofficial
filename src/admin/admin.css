@@ -5,12 +5,24 @@
    Uses existing theme tokens from src/styles/theme.css (--bg, --surface, etc.)
    ========================================================================== */
 
+.adm-shell,
+.adm-modal-backdrop {
+  --ink: var(--text);
+  --ink-soft: var(--text-muted);
+  --muted: var(--text-muted);
+  --bg-soft: var(--bg-raised);
+  --accent-ink: var(--accent-contrast);
+  --gold: var(--accent-text-2);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
 .adm-shell {
   min-height: 100vh;
   display: flex;
   background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-body);
+  font-size: 0.97rem;
+  line-height: 1.55;
 }
 
 /* Sidebar */
@@ -291,9 +303,10 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.52rem 0.95rem;
-  border-radius: 8px;
-  font-size: 0.86rem;
+  min-height: 40px;
+  padding: 0.56rem 1.05rem;
+  border-radius: 9px;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
@@ -580,23 +593,25 @@
 }
 
 .adm-label {
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--ink);
 }
 
 .adm-input,
 .adm-select,
 .adm-textarea {
   width: 100%;
-  padding: 0.56rem 0.75rem;
-  border-radius: 8px;
+  min-height: 42px;
+  padding: 0.62rem 0.82rem;
+  border-radius: 9px;
   border: 1px solid var(--line-strong);
   background: var(--bg);
   color: var(--ink);
   font-family: inherit;
-  font-size: 0.88rem;
-  transition: border-color 0.15s ease;
+  font-size: 0.94rem;
+  line-height: 1.45;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .adm-input:focus,
@@ -604,6 +619,7 @@
 .adm-textarea:focus {
   outline: none;
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .adm-textarea {
@@ -841,6 +857,108 @@
   border-radius: 16px;
   padding: 1.75rem;
   box-shadow: var(--shadow-md);
+}
+
+/* Faculty-friendly form sections, autosave & preview panels */
+.adm-section-box {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg-soft);
+  display: grid;
+  gap: 0.9rem;
+}
+
+.adm-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.adm-autosave-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 0.82rem;
+  margin-bottom: 0.95rem;
+}
+
+.adm-split-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.15rem;
+  margin-top: 1.25rem;
+}
+
+.adm-activity-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-activity-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.adm-activity-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.adm-preview-wrap {
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px dashed var(--line-strong);
+  background: var(--bg);
+}
+
+.adm-preview-card {
+  max-width: 440px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.adm-preview-media {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  display: block;
+  background: var(--bg-soft);
+}
+
+.adm-preview-body {
+  padding: 1.05rem;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.adm-stat-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
 }
 
 .adm-sublist-box {

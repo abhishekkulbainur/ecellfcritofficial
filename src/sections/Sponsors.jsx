@@ -10,6 +10,7 @@ export default function Sponsors() {
   return (
     <Section
       id="sponsors"
+      tone="emerald"
       title="Sponsors & partners"
       subtitle="Organisations that support our events and programmes."
     >

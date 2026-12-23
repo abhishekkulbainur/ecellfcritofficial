@@ -25,6 +25,37 @@ export async function getAdminOverview(req, res, next) {
       prisma.recruitmentRole.count({ where: { isOpen: true } }),
     ]);
 
+    const [
+      draftEvents,
+      draftInitiatives,
+      draftTeamMembers,
+      draftStartups,
+      draftSponsorsAndPartners,
+      draftGalleryItems,
+      closedRoles,
+      recentUpdates,
+    ] = await Promise.all([
+      prisma.event.count({ where: { isPublished: false } }),
+      prisma.initiative.count({ where: { isPublished: false } }),
+      prisma.teamMember.count({ where: { isActive: false } }),
+      prisma.startup.count({ where: { isPublished: false } }),
+      prisma.sponsorPartner.count({ where: { isPublished: false } }),
+      prisma.galleryItem.count({ where: { isPublished: false } }),
+      prisma.recruitmentRole.count({ where: { isOpen: false } }),
+      prisma.auditLog.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: 6,
+        select: {
+          id: true,
+          actorEmail: true,
+          action: true,
+          resource: true,
+          summary: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
     const overview = {
       content: {
         upcomingEvents,
@@ -36,6 +67,16 @@ export async function getAdminOverview(req, res, next) {
         galleryItems,
         openRoles,
       },
+      drafts: {
+        events: draftEvents,
+        initiatives: draftInitiatives,
+        teamMembers: draftTeamMembers,
+        startups: draftStartups,
+        sponsorsAndPartners: draftSponsorsAndPartners,
+        galleryItems: draftGalleryItems,
+        closedRoles,
+      },
+      recentUpdates,
     };
 
     // Only expose submission counts to admin / super_admin

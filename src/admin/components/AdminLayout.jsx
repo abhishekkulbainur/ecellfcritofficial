@@ -21,33 +21,33 @@ import ThemeToggle from '../../components/ThemeToggle';
 import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
-  { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
-  { section: 'Content' },
-  { to: '/admin/events', label: 'Events', icon: CalendarDays },
-  { to: '/admin/initiatives', label: 'Initiatives', icon: Lightbulb },
-  { to: '/admin/team', label: 'Team & Depts', icon: Users },
-  { to: '/admin/startups', label: 'Startups', icon: Rocket },
+  { to: '/admin', label: 'Dashboard Home', icon: LayoutDashboard, end: true },
+  { section: 'Website Content' },
+  { to: '/admin/events', label: 'Events & Workshops', icon: CalendarDays },
+  { to: '/admin/initiatives', label: 'Programs & Initiatives', icon: Lightbulb },
+  { to: '/admin/team', label: 'Team & Departments', icon: Users },
+  { to: '/admin/startups', label: 'Student Startups', icon: Rocket },
   { to: '/admin/sponsors', label: 'Sponsors & Partners', icon: Handshake },
-  { to: '/admin/gallery', label: 'Gallery', icon: Images },
-  { to: '/admin/recruitment', label: 'Recruitment', icon: Briefcase },
-  { section: 'Operations' },
-  { to: '/admin/enquiries', label: 'Contact Enquiries', icon: Mail },
-  { to: '/admin/settings', label: 'Site Settings', icon: Settings },
-  { to: '/admin/account', label: 'Password & Account', icon: KeyRound },
+  { to: '/admin/gallery', label: 'Photo & Video Gallery', icon: Images },
+  { to: '/admin/recruitment', label: 'Team Recruitment', icon: Briefcase },
+  { section: 'Messages & Settings' },
+  { to: '/admin/enquiries', label: 'Contact Messages', icon: Mail },
+  { to: '/admin/settings', label: 'Website Settings', icon: Settings },
+  { to: '/admin/account', label: 'Account & Password', icon: KeyRound },
 ];
 
 const PAGE_TITLES = {
   '/admin': 'Dashboard Overview',
-  '/admin/events': 'Events Management',
-  '/admin/initiatives': 'Initiatives Management',
+  '/admin/events': 'Events & Workshops',
+  '/admin/initiatives': 'Programs & Initiatives',
   '/admin/team': 'Team & Departments',
-  '/admin/startups': 'Startups Management',
+  '/admin/startups': 'Student Startups',
   '/admin/sponsors': 'Sponsors & Partners',
-  '/admin/gallery': 'Gallery Management',
-  '/admin/recruitment': 'Recruitment Roles',
-  '/admin/enquiries': 'Contact Enquiries',
-  '/admin/settings': 'Site Settings',
-  '/admin/account': 'Account & Password',
+  '/admin/gallery': 'Photo & Video Gallery',
+  '/admin/recruitment': 'Team Recruitment Roles',
+  '/admin/enquiries': 'Contact Messages',
+  '/admin/settings': 'Website Settings & Logos',
+  '/admin/account': 'Your Account & Password',
 };
 
 export default function AdminLayout() {
@@ -82,7 +82,7 @@ export default function AdminLayout() {
             <span className="adm-brand-mark">EC</span>
             <div>
               <div className="adm-brand-title">E-Cell FCRIT</div>
-              <div className="adm-brand-sub">Admin Console</div>
+              <div className="adm-brand-sub">Website Manager</div>
             </div>
           </div>
           <button
@@ -113,7 +113,7 @@ export default function AdminLayout() {
                 className={({ isActive }) => `adm-nav-link ${isActive ? 'active' : ''}`}
                 onClick={() => setSidebarOpen(false)}
               >
-                <Icon size={17} aria-hidden="true" />
+                <Icon size={18} aria-hidden="true" />
                 <span>{item.label}</span>
               </NavLink>
             );
@@ -128,7 +128,7 @@ export default function AdminLayout() {
             className="adm-btn adm-btn-outline adm-btn-sm"
           >
             <ExternalLink size={15} aria-hidden="true" />
-            View Public Site
+            Open Live Website
           </a>
         </div>
       </aside>
@@ -162,7 +162,7 @@ export default function AdminLayout() {
               disabled={loggingOut}
             >
               <LogOut size={15} aria-hidden="true" />
-              <span>{loggingOut ? 'Signing out...' : 'Logout'}</span>
+              <span>{loggingOut ? 'Signing out...' : 'Sign Out'}</span>
             </button>
           </div>
         </header>

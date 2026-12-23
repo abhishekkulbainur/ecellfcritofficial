@@ -360,6 +360,23 @@
   background: radial-gradient(circle, var(--hero-glow), transparent 68%);
   filter: blur(48px);
 }
+.hero__glow--two {
+  top: auto;
+  right: auto;
+  bottom: -18%;
+  left: -12%;
+  width: min(64vw, 440px);
+  background: radial-gradient(circle, var(--hero-glow-2), transparent 68%);
+}
+.hero__mesh {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, var(--dot-grid) 1.25px, transparent 1.25px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   .hero__glow { animation: breathe 12s ease-in-out infinite alternate; }
 }
@@ -583,17 +600,22 @@
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
 }
 .stat::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 2px;
+  height: 2.5px;
   background: var(--gradient);
-  opacity: 0.75;
+  opacity: 0.85;
+}
+@media (hover: hover) {
+  .stat:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--card-glow); }
 }
 .stat dd {
   font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
   font-size: clamp(1.65rem, 3.6vw, 2.5rem);
   font-weight: 700;
   line-height: 1;
@@ -625,10 +647,14 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  transition: border-color 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
 }
+.media img { transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1); }
 @media (hover: hover) {
-  .card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-md); }
+  .card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--card-glow); }
+  .card:hover .media img,
+  .team-card:hover .media img,
+  .gallery__btn:hover .media img { transform: scale(1.04); }
 }
 .card--pad { padding: 1.1rem; }
 @media (min-width: 760px) { .card--pad { padding: 1.4rem; } }
@@ -692,6 +718,10 @@
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+@media (hover: hover) {
+  .team-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--card-glow); }
 }
 .team-card__photo { position: relative; }
 .team-card__photo .media { border-radius: 0; }
@@ -759,9 +789,11 @@
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
-a.sponsor-card:hover { border-color: var(--accent); }
+@media (hover: hover) {
+  .sponsor-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+}
 .sponsor-card .media { border-radius: 7px; }
 .sponsor-card__name { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; font-weight: 600; font-size: 0.8rem; }
 .sponsor-card__name svg { color: var(--accent-text); }
@@ -831,6 +863,10 @@ a.sponsor-card:hover { border-color: var(--accent); }
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   height: 100%;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+@media (hover: hover) {
+  .objective:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow-md); }
 }
 .objective svg { color: var(--accent); }
 .objective h4 { font-size: 0.96rem; }
@@ -862,6 +898,10 @@ a.sponsor-card:hover { border-color: var(--accent); }
   overflow: hidden;
   text-align: left;
   box-shadow: var(--shadow-sm);
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+@media (hover: hover) {
+  .gallery__btn:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--card-glow); }
 }
 .slider--gallery .media { border-radius: 0; aspect-ratio: 4/3 !important; }
 .gallery__caption {
