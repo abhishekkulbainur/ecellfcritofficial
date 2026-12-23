@@ -317,12 +317,6 @@ export default function GalleryPage() {
         onSaveDraft={() => saveWithPublish(false)}
         onPublish={() => saveWithPublish(true)}
         isCurrentlyPublished={editingRecord ? Boolean(form.isPublished) : undefined}
-        autosaveAt={savedAt}
-        draftRestored={restored}
-        onDiscardDraft={() => {
-          clearDraft();
-          setForm(buildBaseline(editingRecord, items.length));
-        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -330,154 +324,143 @@ export default function GalleryPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">1. Caption &amp; Event Details</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="gal-type">
-                  Media Type *
-                </label>
-                <select
-                  id="gal-type"
-                  className="adm-select"
-                  value={form.type}
-                  onChange={(e) => setForm({ ...form, type: e.target.value })}
-                >
-                  <option value="image">Photograph</option>
-                  <option value="video">Event Video / Reel</option>
-                </select>
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="gal-cat">
-                  Gallery Category *
-                </label>
-                <input
-                  id="gal-cat"
-                  className="adm-input"
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  placeholder="Events, Workshops, Startups, Aftermovies"
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="gal-caption">
-                  Photo / Video Caption *
-                </label>
-                <input
-                  id="gal-caption"
-                  className="adm-input"
-                  value={form.caption}
-                  onChange={(e) => setForm({ ...form, caption: e.target.value })}
-                  placeholder="Short description shown beneath the photo"
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="gal-event">
-                  Related Event Name (optional)
-                </label>
-                <input
-                  id="gal-event"
-                  className="adm-input"
-                  value={form.event}
-                  onChange={(e) => setForm({ ...form, event: e.target.value })}
-                  placeholder="e.g., E-Summit 2026"
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="gal-ratio">
-                  Frame Shape
-                </label>
-                <select
-                  id="gal-ratio"
-                  className="adm-select"
-                  value={form.ratio}
-                  onChange={(e) => setForm({ ...form, ratio: e.target.value })}
-                >
-                  <option value="4/3">Standard Landscape (4:3)</option>
-                  <option value="16/9">Widescreen (16:9)</option>
-                  <option value="3/4">Vertical Portrait (3:4)</option>
-                  <option value="1/1">Square (1:1)</option>
-                </select>
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="gal-type">
+              Media Type *
+            </label>
+            <select
+              id="gal-type"
+              className="adm-select"
+              value={form.type}
+              onChange={(e) => setForm({ ...form, type: e.target.value })}
+            >
+              <option value="image">Photograph</option>
+              <option value="video">Event Video</option>
+            </select>
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">2. Upload Photograph or Video File</h4>
-            <div className="adm-form-grid">
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="gal-cat">
+              Category *
+            </label>
+            <input
+              id="gal-cat"
+              className="adm-input"
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              placeholder="Events, Workshops, Startups"
+              required
+              minLength={2}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="gal-caption">
+              Caption *
+            </label>
+            <input
+              id="gal-caption"
+              className="adm-input"
+              value={form.caption}
+              onChange={(e) => setForm({ ...form, caption: e.target.value })}
+              required
+              minLength={2}
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="gal-event">
+              Event Name (optional)
+            </label>
+            <input
+              id="gal-event"
+              className="adm-input"
+              value={form.event}
+              onChange={(e) => setForm({ ...form, event: e.target.value })}
+              placeholder="e.g., E-Summit 2026"
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="gal-ratio">
+              Frame Shape
+            </label>
+            <select
+              id="gal-ratio"
+              className="adm-select"
+              value={form.ratio}
+              onChange={(e) => setForm({ ...form, ratio: e.target.value })}
+            >
+              <option value="4/3">Landscape (4:3)</option>
+              <option value="16/9">Widescreen (16:9)</option>
+              <option value="3/4">Portrait (3:4)</option>
+              <option value="1/1">Square (1:1)</option>
+            </select>
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <MediaUploader
+              label={form.type === 'video' ? 'Cover Image (optional)' : 'Photograph File *'}
+              folder={MEDIA_FOLDERS.GALLERY}
+              url={form.src}
+              publicId={form.srcPublicId}
+              onChange={({ url, publicId }) => setForm({ ...form, src: url, srcPublicId: publicId })}
+            />
+          </div>
+
+          {form.type === 'video' && (
+            <>
               <div className="adm-field adm-field-full">
                 <MediaUploader
-                  label={form.type === 'video' ? 'Video Cover Image (optional thumbnail)' : 'Photograph File *'}
+                  label="Upload Video File"
                   folder={MEDIA_FOLDERS.GALLERY}
-                  url={form.src}
-                  publicId={form.srcPublicId}
-                  onChange={({ url, publicId }) => setForm({ ...form, src: url, srcPublicId: publicId })}
+                  resourceType="video"
+                  url={form.videoSrc}
+                  publicId={form.videoPublicId}
+                  onChange={({ url, publicId }) =>
+                    setForm({ ...form, videoSrc: url, videoPublicId: publicId })
+                  }
                 />
               </div>
 
-              {form.type === 'video' && (
-                <>
-                  <div className="adm-field adm-field-full">
-                    <MediaUploader
-                      label="Upload Video File"
-                      folder={MEDIA_FOLDERS.GALLERY}
-                      resourceType="video"
-                      url={form.videoSrc}
-                      publicId={form.videoPublicId}
-                      onChange={({ url, publicId }) =>
-                        setForm({ ...form, videoSrc: url, videoPublicId: publicId })
-                      }
-                    />
-                  </div>
-
-                  <div className="adm-field adm-field-full">
-                    <label className="adm-label" htmlFor="gal-embed">
-                      Or Paste YouTube / Vimeo Embed Link
-                    </label>
-                    <input
-                      id="gal-embed"
-                      className="adm-input"
-                      value={form.embedUrl}
-                      onChange={(e) => setForm({ ...form, embedUrl: e.target.value })}
-                      placeholder="https://www.youtube.com/embed/..."
-                    />
-                  </div>
-                </>
-              )}
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="gal-order">
-                  Display Order (0 shows first)
+              <div className="adm-field adm-field-full">
+                <label className="adm-label" htmlFor="gal-embed">
+                  Or YouTube / Vimeo Embed Link
                 </label>
                 <input
-                  id="gal-order"
-                  type="number"
-                  min={0}
+                  id="gal-embed"
                   className="adm-input"
-                  value={form.displayOrder}
-                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+                  value={form.embedUrl}
+                  onChange={(e) => setForm({ ...form, embedUrl: e.target.value })}
+                  placeholder="https://www.youtube.com/embed/..."
                 />
               </div>
+            </>
+          )}
 
-              <div className="adm-field" style={{ justifyContent: 'center' }}>
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={form.placeholder}
-                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-                  />
-                  Mark as sample/placeholder entry
-                </label>
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="gal-order">
+              Display Order
+            </label>
+            <input
+              id="gal-order"
+              type="number"
+              min={0}
+              className="adm-input"
+              value={form.displayOrder}
+              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field" style={{ justifyContent: 'center' }}>
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.placeholder}
+                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+              />
+              Mark as placeholder entry
+            </label>
           </div>
         </div>
       </FormModal>

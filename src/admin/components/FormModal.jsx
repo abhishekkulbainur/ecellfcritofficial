@@ -6,21 +6,18 @@ export default function FormModal({
   onClose,
   onSubmit,
   saving = false,
-  submitLabel = 'Save Changes',
+  submitLabel = 'Save',
   mode = 'edit',
   onModeChange,
   previewRender,
   onSaveDraft,
   onPublish,
   isCurrentlyPublished,
-  autosaveAt = '',
-  draftRestored = false,
-  onDiscardDraft,
   children,
 }) {
   if (!open) return null;
 
-  const hasPreview = typeof previewRender === 'function' && typeof onModeChange === 'function';
+  const hasPreview = Boolean(previewRender) && typeof onModeChange === 'function';
   const hasDraftPublish = typeof onSaveDraft === 'function' && typeof onPublish === 'function';
 
   return (
@@ -32,12 +29,11 @@ export default function FormModal({
     >
       <div className="adm-modal" role="dialog" aria-modal="true" aria-label={title}>
         <div className="adm-modal-header">
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.6rem' }}>
             <h3 className="adm-modal-title">{title}</h3>
             {typeof isCurrentlyPublished === 'boolean' && (
               <span className={`adm-badge ${isCurrentlyPublished ? 'adm-badge-green' : 'adm-badge-gold'}`}>
-                {isCurrentlyPublished ? <Eye size={12} /> : <EyeOff size={12} />}
-                {isCurrentlyPublished ? 'Live on Website' : 'Draft (Hidden)'}
+                {isCurrentlyPublished ? 'Live' : 'Draft'}
               </span>
             )}
           </div>
@@ -53,7 +49,7 @@ export default function FormModal({
                   onClick={() => onModeChange('edit')}
                 >
                   <Pencil size={13} style={{ verticalAlign: 'text-bottom', marginRight: '0.3rem' }} />
-                  Edit Details
+                  Edit
                 </button>
                 <button
                   type="button"
@@ -82,31 +78,9 @@ export default function FormModal({
 
         <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
           <div className="adm-modal-body">
-            {(autosaveAt || draftRestored) && (
-              <div className="adm-autosave-bar" role="status">
-                <span>
-                  {draftRestored
-                    ? `Restored unsaved local edits (${autosaveAt}).`
-                    : `Changes autosaved locally at ${autosaveAt}.`}
-                </span>
-                {typeof onDiscardDraft === 'function' && (
-                  <button
-                    type="button"
-                    className="adm-btn adm-btn-outline adm-btn-sm"
-                    onClick={onDiscardDraft}
-                  >
-                    Discard Local Draft
-                  </button>
-                )}
-              </div>
-            )}
-
             {mode === 'preview' && hasPreview ? (
               <div className="adm-preview-wrap">
-                <p className="adm-help" style={{ textAlign: 'center', marginBottom: '0.85rem' }}>
-                  Preview of how this item will appear on the public E-Cell FCRIT website.
-                </p>
-                {previewRender()}
+                {typeof previewRender === 'function' ? previewRender() : previewRender}
               </div>
             ) : (
               children
@@ -127,7 +101,7 @@ export default function FormModal({
                   disabled={saving}
                 >
                   <EyeOff size={15} aria-hidden="true" />
-                  {saving ? 'Saving...' : 'Save as Draft'}
+                  {saving ? 'Saving...' : 'Save Draft'}
                 </button>
                 <button
                   type="button"
@@ -136,7 +110,7 @@ export default function FormModal({
                   disabled={saving}
                 >
                   <Eye size={15} aria-hidden="true" />
-                  {saving ? 'Publishing...' : 'Publish to Website'}
+                  {saving ? 'Publishing...' : 'Publish'}
                 </button>
               </>
             ) : (

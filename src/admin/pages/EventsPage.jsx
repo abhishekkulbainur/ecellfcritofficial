@@ -352,12 +352,6 @@ export default function EventsPage() {
         onSaveDraft={() => saveWithPublish(false)}
         onPublish={() => saveWithPublish(true)}
         isCurrentlyPublished={editingRecord ? Boolean(form.isPublished) : undefined}
-        autosaveAt={savedAt}
-        draftRestored={restored}
-        onDiscardDraft={() => {
-          clearDraft();
-          setForm(buildBaseline(editingRecord, events.length));
-        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -366,220 +360,203 @@ export default function EventsPage() {
         )}
 
         <div className="adm-form-grid">
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">1. Event Basics</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="ev-title">
-                  Event Name / Title *
-                </label>
-                <input
-                  id="ev-title"
-                  className="adm-input"
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  placeholder="e.g., E-Summit 2026"
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="ev-status">
-                  Event Schedule Section *
-                </label>
-                <select
-                  id="ev-status"
-                  className="adm-select"
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                >
-                  <option value="upcoming">Upcoming Events</option>
-                  <option value="past">Past Events</option>
-                </select>
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="ev-cat">
-                  Event Category *
-                </label>
-                <input
-                  id="ev-cat"
-                  className="adm-input"
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  placeholder="e.g., Flagship Summit, Workshop, Competition"
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="ev-date">
-                  Event Date *
-                </label>
-                <input
-                  id="ev-date"
-                  type="date"
-                  className="adm-input"
-                  value={form.date}
-                  onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="ev-time">
-                  Event Timing *
-                </label>
-                <input
-                  id="ev-time"
-                  className="adm-input"
-                  value={form.time}
-                  onChange={(e) => setForm({ ...form, time: e.target.value })}
-                  placeholder="10:00 AM - 05:00 PM"
-                  required
-                />
-              </div>
-
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="ev-venue">
-                  Venue / Location *
-                </label>
-                <input
-                  id="ev-venue"
-                  className="adm-input"
-                  value={form.venue}
-                  onChange={(e) => setForm({ ...form, venue: e.target.value })}
-                  placeholder="FCRIT Auditorium, Vashi"
-                  required
-                />
-              </div>
-            </div>
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="ev-title">
+              Event Title *
+            </label>
+            <input
+              id="ev-title"
+              className="adm-input"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="e.g., E-Summit 2026"
+              required
+              minLength={2}
+            />
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">2. Description &amp; Speakers</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="ev-desc">
-                  Short Summary (shown on event card) *
-                </label>
-                <textarea
-                  id="ev-desc"
-                  className="adm-textarea"
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Write 1–2 sentences describing what attendees will experience."
-                  required
-                  minLength={4}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ev-status">
+              Schedule Section *
+            </label>
+            <select
+              id="ev-status"
+              className="adm-select"
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+            >
+              <option value="upcoming">Upcoming Events</option>
+              <option value="past">Past Events</option>
+            </select>
+          </div>
 
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="ev-details">
-                  Full Event Highlights / Agenda (optional, one point per line)
-                </label>
-                <textarea
-                  id="ev-details"
-                  className="adm-textarea"
-                  value={form.detailsText}
-                  onChange={(e) => setForm({ ...form, detailsText: e.target.value })}
-                  placeholder="Add agenda notes or key takeaways, each on a new line"
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ev-cat">
+              Category *
+            </label>
+            <input
+              id="ev-cat"
+              className="adm-input"
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              placeholder="e.g., Flagship Summit, Workshop"
+              required
+              minLength={2}
+            />
+          </div>
 
-              <div className="adm-field adm-field-full">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-                  <span className="adm-label">Guest Speakers (optional)</span>
-                  <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={addSpeaker}>
-                    <Plus size={14} aria-hidden="true" />
-                    Add Speaker
-                  </button>
-                </div>
-                {form.speakers.length > 0 && (
-                  <div className="adm-sublist-box">
-                    {form.speakers.map((sp, idx) => (
-                      <div key={idx} className="adm-sublist-row">
-                        <input
-                          className="adm-input"
-                          placeholder="Speaker name"
-                          value={sp.name}
-                          onChange={(e) => updateSpeaker(idx, 'name', e.target.value)}
-                        />
-                        <input
-                          className="adm-input"
-                          placeholder="Designation / Company"
-                          value={sp.role}
-                          onChange={(e) => updateSpeaker(idx, 'role', e.target.value)}
-                        />
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          onClick={() => removeSpeaker(idx)}
-                          aria-label="Remove speaker"
-                        >
-                          <X size={15} />
-                        </button>
-                      </div>
-                    ))}
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ev-date">
+              Date *
+            </label>
+            <input
+              id="ev-date"
+              type="date"
+              className="adm-input"
+              value={form.date}
+              onChange={(e) => setForm({ ...form, date: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ev-time">
+              Timing *
+            </label>
+            <input
+              id="ev-time"
+              className="adm-input"
+              value={form.time}
+              onChange={(e) => setForm({ ...form, time: e.target.value })}
+              placeholder="10:00 AM - 05:00 PM"
+              required
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="ev-venue">
+              Venue *
+            </label>
+            <input
+              id="ev-venue"
+              className="adm-input"
+              value={form.venue}
+              onChange={(e) => setForm({ ...form, venue: e.target.value })}
+              placeholder="FCRIT Auditorium, Vashi"
+              required
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="ev-desc">
+              Short Summary *
+            </label>
+            <textarea
+              id="ev-desc"
+              className="adm-textarea"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              required
+              minLength={4}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="ev-details">
+              Highlights / Agenda (optional, one per line)
+            </label>
+            <textarea
+              id="ev-details"
+              className="adm-textarea"
+              value={form.detailsText}
+              onChange={(e) => setForm({ ...form, detailsText: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <span className="adm-label">Speakers (optional)</span>
+              <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={addSpeaker}>
+                <Plus size={14} aria-hidden="true" />
+                Add Speaker
+              </button>
+            </div>
+            {form.speakers.length > 0 && (
+              <div className="adm-sublist-box">
+                {form.speakers.map((sp, idx) => (
+                  <div key={idx} className="adm-sublist-row">
+                    <input
+                      className="adm-input"
+                      placeholder="Speaker name"
+                      value={sp.name}
+                      onChange={(e) => updateSpeaker(idx, 'name', e.target.value)}
+                    />
+                    <input
+                      className="adm-input"
+                      placeholder="Designation / Company"
+                      value={sp.role}
+                      onChange={(e) => updateSpeaker(idx, 'role', e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => removeSpeaker(idx)}
+                      aria-label="Remove speaker"
+                    >
+                      <X size={15} />
+                    </button>
                   </div>
-                )}
+                ))}
               </div>
-            </div>
+            )}
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">3. Poster, Registration Link &amp; Display Order</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <MediaUploader
-                  label="Event Poster Image"
-                  folder={MEDIA_FOLDERS.EVENTS}
-                  url={form.poster}
-                  publicId={form.posterPublicId}
-                  onChange={({ url, publicId }) => setForm({ ...form, poster: url, posterPublicId: publicId })}
-                />
-              </div>
+          <div className="adm-field adm-field-full">
+            <MediaUploader
+              label="Event Poster"
+              folder={MEDIA_FOLDERS.EVENTS}
+              url={form.poster}
+              publicId={form.posterPublicId}
+              onChange={({ url, publicId }) => setForm({ ...form, poster: url, posterPublicId: publicId })}
+            />
+          </div>
 
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="ev-reg">
-                  Registration Link (optional)
-                </label>
-                <input
-                  id="ev-reg"
-                  className="adm-input"
-                  value={form.registerUrl}
-                  onChange={(e) => setForm({ ...form, registerUrl: e.target.value })}
-                  placeholder="https://unstop.com/... or Google Form link"
-                />
-              </div>
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="ev-reg">
+              Registration Link (optional)
+            </label>
+            <input
+              id="ev-reg"
+              className="adm-input"
+              value={form.registerUrl}
+              onChange={(e) => setForm({ ...form, registerUrl: e.target.value })}
+              placeholder="https://unstop.com/... or Google Form link"
+            />
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="ev-order">
-                  Display Order (0 shows first)
-                </label>
-                <input
-                  id="ev-order"
-                  type="number"
-                  min={0}
-                  className="adm-input"
-                  value={form.displayOrder}
-                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="ev-order">
+              Display Order
+            </label>
+            <input
+              id="ev-order"
+              type="number"
+              min={0}
+              className="adm-input"
+              value={form.displayOrder}
+              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+            />
+          </div>
 
-              <div className="adm-field" style={{ justifyContent: 'center' }}>
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={form.placeholder}
-                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-                  />
-                  Mark as sample/placeholder entry
-                </label>
-              </div>
-            </div>
+          <div className="adm-field" style={{ justifyContent: 'center' }}>
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.placeholder}
+                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+              />
+              Mark as placeholder entry
+            </label>
           </div>
         </div>
       </FormModal>

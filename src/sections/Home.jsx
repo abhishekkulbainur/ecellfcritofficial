@@ -52,7 +52,7 @@ export default function Home() {
       </div>
 
       {/* Featured initiatives (auto-sliding horizontal showcase) */}
-      <div className="section">
+      <div className="section section--emerald">
         <div className="container">
           <SectionHeading
             id="home-initiatives"

@@ -453,12 +453,6 @@ export default function SponsorsPage() {
         onSaveDraft={() => saveItemWithPublish(false)}
         onPublish={() => saveItemWithPublish(true)}
         isCurrentlyPublished={editingItem ? Boolean(itemForm.isPublished) : undefined}
-        autosaveAt={savedAt}
-        draftRestored={restored}
-        onDiscardDraft={() => {
-          clearDraft();
-          setItemForm(buildItemBaseline(editingItem, groups, items.length));
-        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -466,98 +460,88 @@ export default function SponsorsPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">1. Organization &amp; Tier</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="sp-group">
-                  Sponsor Tier / Partner Category *
-                </label>
-                <select
-                  id="sp-group"
-                  className="adm-select"
-                  value={itemForm.groupId}
-                  onChange={(e) => setItemForm({ ...itemForm, groupId: e.target.value })}
-                  required
-                >
-                  <option value="">Select tier or category...</option>
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      [{g.kind === 'sponsor' ? 'Sponsor' : 'Partner'}] {g.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="sp-name">
-                  Organization Name *
-                </label>
-                <input
-                  id="sp-name"
-                  className="adm-input"
-                  value={itemForm.name}
-                  onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="sp-url">
-                  Organization Website Link (optional)
-                </label>
-                <input
-                  id="sp-url"
-                  className="adm-input"
-                  value={itemForm.url}
-                  onChange={(e) => setItemForm({ ...itemForm, url: e.target.value })}
-                  placeholder="https://..."
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="sp-order">
-                  Display Order (0 shows first)
-                </label>
-                <input
-                  id="sp-order"
-                  type="number"
-                  min={0}
-                  className="adm-input"
-                  value={itemForm.displayOrder}
-                  onChange={(e) => setItemForm({ ...itemForm, displayOrder: e.target.value })}
-                />
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="sp-group">
+              Tier / Category *
+            </label>
+            <select
+              id="sp-group"
+              className="adm-select"
+              value={itemForm.groupId}
+              onChange={(e) => setItemForm({ ...itemForm, groupId: e.target.value })}
+              required
+            >
+              <option value="">Select tier or category...</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  [{g.kind === 'sponsor' ? 'Sponsor' : 'Partner'}] {g.name}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">2. Brand Logo</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <MediaUploader
-                  label="Sponsor / Partner Logo (PNG or SVG works best)"
-                  folder={MEDIA_FOLDERS.SPONSORS}
-                  url={itemForm.logo}
-                  publicId={itemForm.logoPublicId}
-                  onChange={({ url, publicId }) =>
-                    setItemForm({ ...itemForm, logo: url, logoPublicId: publicId })
-                  }
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="sp-name">
+              Organization Name *
+            </label>
+            <input
+              id="sp-name"
+              className="adm-input"
+              value={itemForm.name}
+              onChange={(e) => setItemForm({ ...itemForm, name: e.target.value })}
+              required
+              minLength={2}
+            />
+          </div>
 
-              <div className="adm-field adm-field-full">
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={itemForm.placeholder}
-                    onChange={(e) => setItemForm({ ...itemForm, placeholder: e.target.checked })}
-                  />
-                  Mark as sample/placeholder entry
-                </label>
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="sp-url">
+              Website Link (optional)
+            </label>
+            <input
+              id="sp-url"
+              className="adm-input"
+              value={itemForm.url}
+              onChange={(e) => setItemForm({ ...itemForm, url: e.target.value })}
+              placeholder="https://..."
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="sp-order">
+              Display Order
+            </label>
+            <input
+              id="sp-order"
+              type="number"
+              min={0}
+              className="adm-input"
+              value={itemForm.displayOrder}
+              onChange={(e) => setItemForm({ ...itemForm, displayOrder: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <MediaUploader
+              label="Brand Logo"
+              folder={MEDIA_FOLDERS.SPONSORS}
+              url={itemForm.logo}
+              publicId={itemForm.logoPublicId}
+              onChange={({ url, publicId }) =>
+                setItemForm({ ...itemForm, logo: url, logoPublicId: publicId })
+              }
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={itemForm.placeholder}
+                onChange={(e) => setItemForm({ ...itemForm, placeholder: e.target.checked })}
+              />
+              Mark as placeholder entry
+            </label>
           </div>
         </div>
       </FormModal>

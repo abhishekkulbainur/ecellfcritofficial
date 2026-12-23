@@ -307,12 +307,6 @@ export default function StartupsPage() {
         onSaveDraft={() => saveWithPublish(false)}
         onPublish={() => saveWithPublish(true)}
         isCurrentlyPublished={editingRecord ? Boolean(form.isPublished) : undefined}
-        autosaveAt={savedAt}
-        draftRestored={restored}
-        onDiscardDraft={() => {
-          clearDraft();
-          setForm(buildBaseline(editingRecord, startups.length));
-        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -320,176 +314,161 @@ export default function StartupsPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">1. Venture Basics</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-name">
-                  Startup Name *
-                </label>
-                <input
-                  id="st-name"
-                  className="adm-input"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-domain">
-                  Industry / Domain *
-                </label>
-                <input
-                  id="st-domain"
-                  className="adm-input"
-                  value={form.domain}
-                  onChange={(e) => setForm({ ...form, domain: e.target.value })}
-                  placeholder="e.g., FinTech, EdTech, CleanTech"
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-status">
-                  Current Stage *
-                </label>
-                <input
-                  id="st-status"
-                  className="adm-input"
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                  placeholder="e.g., Incubated, Seed Funded, Active"
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-founders">
-                  Founder Names (comma-separated) *
-                </label>
-                <input
-                  id="st-founders"
-                  className="adm-input"
-                  value={form.foundersText}
-                  onChange={(e) => setForm({ ...form, foundersText: e.target.value })}
-                  placeholder="Aarav Mehta, Priya Nair"
-                  required
-                />
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-name">
+              Startup Name *
+            </label>
+            <input
+              id="st-name"
+              className="adm-input"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+              minLength={2}
+            />
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">2. Startup Overview &amp; Milestone</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="st-desc">
-                  What the Startup Does *
-                </label>
-                <textarea
-                  id="st-desc"
-                  className="adm-textarea"
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  required
-                  minLength={4}
-                />
-              </div>
-
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="st-ach">
-                  Key Milestone / Recognition (optional)
-                </label>
-                <input
-                  id="st-ach"
-                  className="adm-input"
-                  value={form.achievement}
-                  onChange={(e) => setForm({ ...form, achievement: e.target.value })}
-                />
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-domain">
+              Domain *
+            </label>
+            <input
+              id="st-domain"
+              className="adm-input"
+              value={form.domain}
+              onChange={(e) => setForm({ ...form, domain: e.target.value })}
+              placeholder="e.g., FinTech, EdTech, CleanTech"
+              required
+              minLength={2}
+            />
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">3. Logo, Links &amp; Order</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <MediaUploader
-                  label="Startup Logo"
-                  folder={MEDIA_FOLDERS.STARTUPS}
-                  url={form.logo}
-                  publicId={form.logoPublicId}
-                  onChange={({ url, publicId }) => setForm({ ...form, logo: url, logoPublicId: publicId })}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-status">
+              Stage *
+            </label>
+            <input
+              id="st-status"
+              className="adm-input"
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+              placeholder="e.g., Incubated, Seed Funded"
+              required
+              minLength={2}
+            />
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-web">
-                  Startup Website Link
-                </label>
-                <input
-                  id="st-web"
-                  className="adm-input"
-                  value={form.website}
-                  onChange={(e) => setForm({ ...form, website: e.target.value })}
-                  placeholder="https://..."
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-founders">
+              Founders (comma-separated) *
+            </label>
+            <input
+              id="st-founders"
+              className="adm-input"
+              value={form.foundersText}
+              onChange={(e) => setForm({ ...form, foundersText: e.target.value })}
+              placeholder="Aarav Mehta, Priya Nair"
+              required
+            />
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-li">
-                  LinkedIn Link
-                </label>
-                <input
-                  id="st-li"
-                  className="adm-input"
-                  value={form.linkedin}
-                  onChange={(e) => setForm({ ...form, linkedin: e.target.value })}
-                  placeholder="https://linkedin.com/company/..."
-                />
-              </div>
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="st-desc">
+              Description *
+            </label>
+            <textarea
+              id="st-desc"
+              className="adm-textarea"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              required
+              minLength={4}
+            />
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-ig">
-                  Instagram Link
-                </label>
-                <input
-                  id="st-ig"
-                  className="adm-input"
-                  value={form.instagram}
-                  onChange={(e) => setForm({ ...form, instagram: e.target.value })}
-                />
-              </div>
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="st-ach">
+              Key Milestone / Award (optional)
+            </label>
+            <input
+              id="st-ach"
+              className="adm-input"
+              value={form.achievement}
+              onChange={(e) => setForm({ ...form, achievement: e.target.value })}
+            />
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="st-order">
-                  Display Order (0 shows first)
-                </label>
-                <input
-                  id="st-order"
-                  type="number"
-                  min={0}
-                  className="adm-input"
-                  value={form.displayOrder}
-                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
-                />
-              </div>
+          <div className="adm-field adm-field-full">
+            <MediaUploader
+              label="Startup Logo"
+              folder={MEDIA_FOLDERS.STARTUPS}
+              url={form.logo}
+              publicId={form.logoPublicId}
+              onChange={({ url, publicId }) => setForm({ ...form, logo: url, logoPublicId: publicId })}
+            />
+          </div>
 
-              <div className="adm-field adm-field-full">
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={form.placeholder}
-                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-                  />
-                  Mark as sample/placeholder entry
-                </label>
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-web">
+              Website Link
+            </label>
+            <input
+              id="st-web"
+              className="adm-input"
+              value={form.website}
+              onChange={(e) => setForm({ ...form, website: e.target.value })}
+              placeholder="https://..."
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-li">
+              LinkedIn Link
+            </label>
+            <input
+              id="st-li"
+              className="adm-input"
+              value={form.linkedin}
+              onChange={(e) => setForm({ ...form, linkedin: e.target.value })}
+              placeholder="https://linkedin.com/company/..."
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-ig">
+              Instagram Link
+            </label>
+            <input
+              id="st-ig"
+              className="adm-input"
+              value={form.instagram}
+              onChange={(e) => setForm({ ...form, instagram: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="st-order">
+              Display Order
+            </label>
+            <input
+              id="st-order"
+              type="number"
+              min={0}
+              className="adm-input"
+              value={form.displayOrder}
+              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.placeholder}
+                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+              />
+              Mark as placeholder entry
+            </label>
           </div>
         </div>
       </FormModal>

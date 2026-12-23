@@ -272,12 +272,6 @@ export default function RecruitmentPage() {
         onSaveDraft={() => saveWithPublish(false)}
         onPublish={() => saveWithPublish(true)}
         isCurrentlyPublished={editingRecord ? Boolean(form.isOpen) : undefined}
-        autosaveAt={savedAt}
-        draftRestored={restored}
-        onDiscardDraft={() => {
-          clearDraft();
-          setForm(buildBaseline(editingRecord, roles.length));
-        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -285,132 +279,122 @@ export default function RecruitmentPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">1. Role Basics &amp; Department</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="rec-title">
-                  Position Title *
-                </label>
-                <input
-                  id="rec-title"
-                  className="adm-input"
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="rec-icon">
-                  Role Icon *
-                </label>
-                <IconSelect
-                  id="rec-icon"
-                  value={form.icon}
-                  onChange={(icon) => setForm({ ...form, icon })}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="rec-deptref">
-                  Select Existing Department (optional)
-                </label>
-                <select
-                  id="rec-deptref"
-                  className="adm-select"
-                  value={form.departmentId}
-                  onChange={(e) => {
-                    const dept = departments.find((d) => d.id === e.target.value);
-                    setForm({
-                      ...form,
-                      departmentId: e.target.value,
-                      departmentName: dept ? dept.name : form.departmentName,
-                    });
-                  }}
-                >
-                  <option value="">None / Custom</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="rec-deptname">
-                  Department Name Shown on Website *
-                </label>
-                <input
-                  id="rec-deptname"
-                  className="adm-input"
-                  value={form.departmentName}
-                  onChange={(e) => setForm({ ...form, departmentName: e.target.value })}
-                  placeholder="Technical, Design, Corporate, PR"
-                  required
-                  minLength={2}
-                />
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="rec-title">
+              Role Title *
+            </label>
+            <input
+              id="rec-title"
+              className="adm-input"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              required
+              minLength={2}
+            />
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">2. Description &amp; Required Skills</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="rec-desc">
-                  Role Responsibilities *
-                </label>
-                <textarea
-                  id="rec-desc"
-                  className="adm-textarea"
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  required
-                  minLength={4}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="rec-icon">
+              Icon *
+            </label>
+            <IconSelect
+              id="rec-icon"
+              value={form.icon}
+              onChange={(icon) => setForm({ ...form, icon })}
+            />
+          </div>
 
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="rec-skills">
-                  Helpful Skills (comma-separated)
-                </label>
-                <input
-                  id="rec-skills"
-                  className="adm-input"
-                  value={form.skillsText}
-                  onChange={(e) => setForm({ ...form, skillsText: e.target.value })}
-                  placeholder="React, Figma, Public Speaking, Canva"
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="rec-deptref">
+              Link Department (optional)
+            </label>
+            <select
+              id="rec-deptref"
+              className="adm-select"
+              value={form.departmentId}
+              onChange={(e) => {
+                const dept = departments.find((d) => d.id === e.target.value);
+                setForm({
+                  ...form,
+                  departmentId: e.target.value,
+                  departmentName: dept ? dept.name : form.departmentName,
+                });
+              }}
+            >
+              <option value="">None / Custom</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="rec-order">
-                  Display Order (0 shows first)
-                </label>
-                <input
-                  id="rec-order"
-                  type="number"
-                  min={0}
-                  className="adm-input"
-                  value={form.displayOrder}
-                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="rec-deptname">
+              Department Name *
+            </label>
+            <input
+              id="rec-deptname"
+              className="adm-input"
+              value={form.departmentName}
+              onChange={(e) => setForm({ ...form, departmentName: e.target.value })}
+              placeholder="Technical, Design, Corporate, PR"
+              required
+              minLength={2}
+            />
+          </div>
 
-              <div className="adm-field" style={{ justifyContent: 'center' }}>
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={form.placeholder}
-                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-                  />
-                  Mark as sample/placeholder entry
-                </label>
-              </div>
-            </div>
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="rec-desc">
+              Description *
+            </label>
+            <textarea
+              id="rec-desc"
+              className="adm-textarea"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              required
+              minLength={4}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="rec-skills">
+              Skills (comma-separated)
+            </label>
+            <input
+              id="rec-skills"
+              className="adm-input"
+              value={form.skillsText}
+              onChange={(e) => setForm({ ...form, skillsText: e.target.value })}
+              placeholder="React, Figma, Communication"
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="rec-order">
+              Display Order
+            </label>
+            <input
+              id="rec-order"
+              type="number"
+              min={0}
+              className="adm-input"
+              value={form.displayOrder}
+              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field" style={{ justifyContent: 'center' }}>
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.placeholder}
+                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+              />
+              Mark as placeholder entry
+            </label>
           </div>
         </div>
       </FormModal>

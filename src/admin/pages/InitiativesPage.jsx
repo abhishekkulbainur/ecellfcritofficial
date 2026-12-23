@@ -304,12 +304,6 @@ export default function InitiativesPage() {
         onSaveDraft={() => saveWithPublish(false)}
         onPublish={() => saveWithPublish(true)}
         isCurrentlyPublished={editingRecord ? Boolean(form.isPublished) : undefined}
-        autosaveAt={savedAt}
-        draftRestored={restored}
-        onDiscardDraft={() => {
-          clearDraft();
-          setForm(buildBaseline(editingRecord, items.length));
-        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -318,150 +312,140 @@ export default function InitiativesPage() {
         )}
 
         <div className="adm-form-grid">
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">1. Program Details</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="init-name">
-                  Program Name *
-                </label>
-                <input
-                  id="init-name"
-                  className="adm-input"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="init-icon">
-                  Card Icon *
-                </label>
-                <IconSelect
-                  id="init-icon"
-                  value={form.icon}
-                  onChange={(icon) => setForm({ ...form, icon })}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="init-purpose">
-                  Main Goal / Purpose *
-                </label>
-                <input
-                  id="init-purpose"
-                  className="adm-input"
-                  value={form.purpose}
-                  onChange={(e) => setForm({ ...form, purpose: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="init-audience">
-                  Who Can Attend (Audience) *
-                </label>
-                <input
-                  id="init-audience"
-                  className="adm-input"
-                  value={form.audience}
-                  onChange={(e) => setForm({ ...form, audience: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="init-summary">
-                  One-Line Summary *
-                </label>
-                <input
-                  id="init-summary"
-                  className="adm-input"
-                  value={form.summary}
-                  onChange={(e) => setForm({ ...form, summary: e.target.value })}
-                  required
-                  minLength={4}
-                />
-              </div>
-
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="init-desc">
-                  Full Program Description *
-                </label>
-                <textarea
-                  id="init-desc"
-                  className="adm-textarea"
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  required
-                  minLength={4}
-                />
-              </div>
-
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="init-highlights">
-                  Key Highlights (one bullet point per line)
-                </label>
-                <textarea
-                  id="init-highlights"
-                  className="adm-textarea"
-                  value={form.highlightsText}
-                  onChange={(e) => setForm({ ...form, highlightsText: e.target.value })}
-                />
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="init-name">
+              Program Name *
+            </label>
+            <input
+              id="init-name"
+              className="adm-input"
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              required
+              minLength={2}
+            />
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">2. Image &amp; Display Preferences</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <MediaUploader
-                  label="Program Photo (optional)"
-                  folder={MEDIA_FOLDERS.INITIATIVES}
-                  url={form.image}
-                  publicId={form.imagePublicId}
-                  onChange={({ url, publicId }) => setForm({ ...form, image: url, imagePublicId: publicId })}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="init-icon">
+              Icon *
+            </label>
+            <IconSelect
+              id="init-icon"
+              value={form.icon}
+              onChange={(icon) => setForm({ ...form, icon })}
+            />
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="init-order">
-                  Display Order (0 shows first)
-                </label>
-                <input
-                  id="init-order"
-                  type="number"
-                  min={0}
-                  className="adm-input"
-                  value={form.displayOrder}
-                  onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="init-purpose">
+              Purpose *
+            </label>
+            <input
+              id="init-purpose"
+              className="adm-input"
+              value={form.purpose}
+              onChange={(e) => setForm({ ...form, purpose: e.target.value })}
+              required
+              minLength={2}
+            />
+          </div>
 
-              <div className="adm-field" style={{ justifyContent: 'center', gap: '0.55rem' }}>
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={form.featured}
-                    onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-                  />
-                  Highlight in Featured strip on Home section
-                </label>
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={form.placeholder}
-                    onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
-                  />
-                  Mark as sample/placeholder entry
-                </label>
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="init-audience">
+              Target Audience *
+            </label>
+            <input
+              id="init-audience"
+              className="adm-input"
+              value={form.audience}
+              onChange={(e) => setForm({ ...form, audience: e.target.value })}
+              required
+              minLength={2}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="init-summary">
+              One-Line Summary *
+            </label>
+            <input
+              id="init-summary"
+              className="adm-input"
+              value={form.summary}
+              onChange={(e) => setForm({ ...form, summary: e.target.value })}
+              required
+              minLength={4}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="init-desc">
+              Description *
+            </label>
+            <textarea
+              id="init-desc"
+              className="adm-textarea"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              required
+              minLength={4}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="init-highlights">
+              Highlights (one per line)
+            </label>
+            <textarea
+              id="init-highlights"
+              className="adm-textarea"
+              value={form.highlightsText}
+              onChange={(e) => setForm({ ...form, highlightsText: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <MediaUploader
+              label="Program Photo (optional)"
+              folder={MEDIA_FOLDERS.INITIATIVES}
+              url={form.image}
+              publicId={form.imagePublicId}
+              onChange={({ url, publicId }) => setForm({ ...form, image: url, imagePublicId: publicId })}
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="init-order">
+              Display Order
+            </label>
+            <input
+              id="init-order"
+              type="number"
+              min={0}
+              className="adm-input"
+              value={form.displayOrder}
+              onChange={(e) => setForm({ ...form, displayOrder: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field" style={{ justifyContent: 'center', gap: '0.5rem' }}>
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.featured}
+                onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+              />
+              Featured on Home strip
+            </label>
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={form.placeholder}
+                onChange={(e) => setForm({ ...form, placeholder: e.target.checked })}
+              />
+              Mark as placeholder entry
+            </label>
           </div>
         </div>
       </FormModal>

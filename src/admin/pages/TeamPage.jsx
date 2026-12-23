@@ -479,12 +479,6 @@ export default function TeamPage() {
         onSaveDraft={() => saveMemberWithPublish(false)}
         onPublish={() => saveMemberWithPublish(true)}
         isCurrentlyPublished={editingMember ? Boolean(memberForm.isActive) : undefined}
-        autosaveAt={savedAt}
-        draftRestored={restored}
-        onDiscardDraft={() => {
-          clearDraft();
-          setMemberForm(buildMemberBaseline(editingMember, members.length));
-        }}
       >
         {formError && (
           <div className="adm-alert adm-alert-error" role="alert">
@@ -492,184 +486,169 @@ export default function TeamPage() {
           </div>
         )}
         <div className="adm-form-grid">
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">1. Role &amp; Department</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-name">
-                  Full Name *
-                </label>
-                <input
-                  id="tm-name"
-                  className="adm-input"
-                  value={memberForm.name}
-                  onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-desig">
-                  Role / Designation *
-                </label>
-                <input
-                  id="tm-desig"
-                  className="adm-input"
-                  value={memberForm.designation}
-                  onChange={(e) => setMemberForm({ ...memberForm, designation: e.target.value })}
-                  required
-                  minLength={2}
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-group">
-                  Website Section *
-                </label>
-                <select
-                  id="tm-group"
-                  className="adm-select"
-                  value={memberForm.group}
-                  onChange={(e) => setMemberForm({ ...memberForm, group: e.target.value })}
-                >
-                  {Object.entries(GROUP_LABELS).map(([k, label]) => (
-                    <option key={k} value={k}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-dept">
-                  Department (optional)
-                </label>
-                <select
-                  id="tm-dept"
-                  className="adm-select"
-                  value={memberForm.departmentId}
-                  onChange={(e) => setMemberForm({ ...memberForm, departmentId: e.target.value })}
-                >
-                  <option value="">None / General</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-deptlabel">
-                  Department / Branch Label
-                </label>
-                <input
-                  id="tm-deptlabel"
-                  className="adm-input"
-                  value={memberForm.departmentLabel}
-                  onChange={(e) => setMemberForm({ ...memberForm, departmentLabel: e.target.value })}
-                  placeholder="e.g., Mechanical / Computer Engg"
-                />
-              </div>
-
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-order">
-                  Display Order (0 shows first)
-                </label>
-                <input
-                  id="tm-order"
-                  type="number"
-                  min={0}
-                  className="adm-input"
-                  value={memberForm.displayOrder}
-                  onChange={(e) => setMemberForm({ ...memberForm, displayOrder: e.target.value })}
-                />
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-name">
+              Full Name *
+            </label>
+            <input
+              id="tm-name"
+              className="adm-input"
+              value={memberForm.name}
+              onChange={(e) => setMemberForm({ ...memberForm, name: e.target.value })}
+              required
+              minLength={2}
+            />
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">2. Profile Photo &amp; Bio</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field adm-field-full">
-                <MediaUploader
-                  label="Profile Photograph"
-                  folder={MEDIA_FOLDERS.TEAM}
-                  url={memberForm.photo}
-                  publicId={memberForm.photoPublicId}
-                  onChange={({ url, publicId }) =>
-                    setMemberForm({ ...memberForm, photo: url, photoPublicId: publicId })
-                  }
-                />
-              </div>
-
-              <div className="adm-field adm-field-full">
-                <label className="adm-label" htmlFor="tm-bio">
-                  Short Bio (optional)
-                </label>
-                <textarea
-                  id="tm-bio"
-                  className="adm-textarea"
-                  value={memberForm.bio}
-                  onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
-                />
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-desig">
+              Role / Designation *
+            </label>
+            <input
+              id="tm-desig"
+              className="adm-input"
+              value={memberForm.designation}
+              onChange={(e) => setMemberForm({ ...memberForm, designation: e.target.value })}
+              required
+              minLength={2}
+            />
           </div>
 
-          <div className="adm-section-box adm-field-full">
-            <h4 className="adm-section-title">3. Contact Links (optional)</h4>
-            <div className="adm-form-grid">
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-linkedin">
-                  LinkedIn Profile Link
-                </label>
-                <input
-                  id="tm-linkedin"
-                  className="adm-input"
-                  value={memberForm.linkedin}
-                  onChange={(e) => setMemberForm({ ...memberForm, linkedin: e.target.value })}
-                  placeholder="https://linkedin.com/in/..."
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-group">
+              Team Group *
+            </label>
+            <select
+              id="tm-group"
+              className="adm-select"
+              value={memberForm.group}
+              onChange={(e) => setMemberForm({ ...memberForm, group: e.target.value })}
+            >
+              {Object.entries(GROUP_LABELS).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-email">
-                  Email Address
-                </label>
-                <input
-                  id="tm-email"
-                  type="email"
-                  className="adm-input"
-                  value={memberForm.email}
-                  onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-dept">
+              Department (optional)
+            </label>
+            <select
+              id="tm-dept"
+              className="adm-select"
+              value={memberForm.departmentId}
+              onChange={(e) => setMemberForm({ ...memberForm, departmentId: e.target.value })}
+            >
+              <option value="">None / General</option>
+              {departments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-              <div className="adm-field">
-                <label className="adm-label" htmlFor="tm-phone">
-                  Phone Number
-                </label>
-                <input
-                  id="tm-phone"
-                  className="adm-input"
-                  value={memberForm.phone}
-                  onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
-                />
-              </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-deptlabel">
+              Department / Branch Label
+            </label>
+            <input
+              id="tm-deptlabel"
+              className="adm-input"
+              value={memberForm.departmentLabel}
+              onChange={(e) => setMemberForm({ ...memberForm, departmentLabel: e.target.value })}
+              placeholder="e.g., Mechanical / Computer Engg"
+            />
+          </div>
 
-              <div className="adm-field" style={{ justifyContent: 'center' }}>
-                <label className="adm-checkbox-row">
-                  <input
-                    type="checkbox"
-                    checked={memberForm.placeholder}
-                    onChange={(e) => setMemberForm({ ...memberForm, placeholder: e.target.checked })}
-                  />
-                  Mark as sample/placeholder entry
-                </label>
-              </div>
-            </div>
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-order">
+              Display Order
+            </label>
+            <input
+              id="tm-order"
+              type="number"
+              min={0}
+              className="adm-input"
+              value={memberForm.displayOrder}
+              onChange={(e) => setMemberForm({ ...memberForm, displayOrder: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <MediaUploader
+              label="Profile Photo"
+              folder={MEDIA_FOLDERS.TEAM}
+              url={memberForm.photo}
+              publicId={memberForm.photoPublicId}
+              onChange={({ url, publicId }) =>
+                setMemberForm({ ...memberForm, photo: url, photoPublicId: publicId })
+              }
+            />
+          </div>
+
+          <div className="adm-field adm-field-full">
+            <label className="adm-label" htmlFor="tm-bio">
+              Short Bio (optional)
+            </label>
+            <textarea
+              id="tm-bio"
+              className="adm-textarea"
+              value={memberForm.bio}
+              onChange={(e) => setMemberForm({ ...memberForm, bio: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-linkedin">
+              LinkedIn Link
+            </label>
+            <input
+              id="tm-linkedin"
+              className="adm-input"
+              value={memberForm.linkedin}
+              onChange={(e) => setMemberForm({ ...memberForm, linkedin: e.target.value })}
+              placeholder="https://linkedin.com/in/..."
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-email">
+              Email Address
+            </label>
+            <input
+              id="tm-email"
+              type="email"
+              className="adm-input"
+              value={memberForm.email}
+              onChange={(e) => setMemberForm({ ...memberForm, email: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field">
+            <label className="adm-label" htmlFor="tm-phone">
+              Phone Number
+            </label>
+            <input
+              id="tm-phone"
+              className="adm-input"
+              value={memberForm.phone}
+              onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
+            />
+          </div>
+
+          <div className="adm-field" style={{ justifyContent: 'center' }}>
+            <label className="adm-checkbox-row">
+              <input
+                type="checkbox"
+                checked={memberForm.placeholder}
+                onChange={(e) => setMemberForm({ ...memberForm, placeholder: e.target.checked })}
+              />
+              Mark as placeholder entry
+            </label>
           </div>
         </div>
       </FormModal>
